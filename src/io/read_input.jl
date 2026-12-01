@@ -39,6 +39,9 @@ end
 
 const _yes_no = ("yes" => true, "no" => false)
 
+# A `yes`/`no` keyword: `yes` without a value, as the flags (`add_box_sides`, ...)
+_parse_yes_no(name::String, val::AbstractString) = isempty(strip(val)) ? true : _parse_options(name, val, _yes_no)
+
 # Warnings of the input file parser: printed directly, rather than through the
 # logging macros, to keep the parser compilable with `juliac --trim`.
 _warn(msg::AbstractString) = _screen_log[] ? _with_stderr(io -> println(io, "Warning: ", msg)) : nothing
@@ -85,7 +88,7 @@ function _set_input_keyword!(sys::PackmolSystem{D,T}, keyword::AbstractString, v
     elseif keyword == "max_random_init"
         sys.max_random_init = _parse_value(Int, "max_random_init", val)
     elseif keyword == "adjust_constraints_on_init"
-        sys.adjust_constraints_on_init = _parse_options("adjust_constraints_on_init", val, _yes_no)
+        sys.adjust_constraints_on_init = _parse_yes_no("adjust_constraints_on_init", val)
     elseif keyword == "add_amber_ter"
         sys.add_amber_ter = true
     elseif keyword == "amber_ter_preserve"
@@ -96,15 +99,15 @@ function _set_input_keyword!(sys::PackmolSystem{D,T}, keyword::AbstractString, v
     elseif keyword == "add_box_sides"
         sys.add_box_sides = true
     elseif keyword == "connect"
-        sys.connect = _parse_options("connect", val, _yes_no)
+        sys.connect = _parse_yes_no("connect", val)
     elseif keyword == "ignore_conect"
         sys.connect = false
     elseif keyword == "seed"
         sys.seed = _parse_value(Int, "seed", val)
     elseif keyword == "avoid_overlap"
-        sys.avoid_overlap = _parse_options("avoid_overlap", val, _yes_no)
+        sys.avoid_overlap = _parse_yes_no("avoid_overlap", val)
     elseif keyword == "screen_log"
-        sys.screen_log = _parse_options("screen_log", val, _yes_no)
+        sys.screen_log = _parse_yes_no("screen_log", val)
     elseif keyword == "check_initial_placement"
         sys.check_initial_placement = true
     elseif keyword == "check"

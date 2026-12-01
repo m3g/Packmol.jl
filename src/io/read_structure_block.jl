@@ -189,7 +189,7 @@ function _read_structure_types(input_file_block::IOBuffer, tolerance, ::Val{D}, 
         elseif keyword == "changechains"
             changechains = true
         elseif keyword == "connect"
-            connect = _parse_options("connect", isempty(values) ? "" : values[1], _yes_no)
+            connect = _parse_yes_no("connect", isempty(values) ? "" : values[1])
         elseif keyword == "segid"
             segid = _check_segid(String(values[1]))
         elseif keyword == "radscale"

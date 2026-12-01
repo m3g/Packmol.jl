@@ -319,3 +319,37 @@ end
         @test err isa ArgumentError && occursin(msg, err.msg)
     end
 end
+
+@testitem "read_packmol_input: yes/no keywords without a value" setup=[TestFiles] begin
+    using Packmol: read_packmol_input
+    water = TestFiles.test_file("structure_files/water.pdb")
+    file = tempname() * ".inp"
+    input(options, structure_option) = write(file, """
+        tolerance 2.0
+        output $(tempname()).pdb
+        $options
+        structure $water
+          number 10
+          inside cube 0. 0. 0. 20.
+          $structure_option
+        end structure
+        """)
+    keywords = ("avoid_overlap", "connect", "adjust_constraints_on_init", "screen_log")
+    fields(sys) = (sys.avoid_overlap, sys.connect, sys.adjust_constraints_on_init, sys.screen_log)
+    # without a value: yes
+    input(join(keywords, "\n"), "connect")
+    sys = read_packmol_input(file)
+    @test all(fields(sys))
+    # explicit values
+    input(join(("$k no" for k in keywords), "\n"), "connect no")
+    sys = read_packmol_input(file)
+    @test !any(fields(sys))
+    input(join(("$k yes" for k in keywords), "\n"), "connect yes")
+    sys = read_packmol_input(file)
+    @test all(fields(sys))
+    # other values are errors
+    input("avoid_overlap on", "")
+    @test_throws ArgumentError read_packmol_input(file)
+    input("", "connect off")
+    @test_throws ArgumentError read_packmol_input(file)
+end

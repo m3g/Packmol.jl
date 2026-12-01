@@ -2,7 +2,7 @@
 
 [`structure_type`](@ref)'s `constrain_rotation` keyword keeps the angle between
 an axis and a vector of the molecule within `center ± halfwidth` degrees (see
-[Rotation constraint](@ref)). Each axis takes `(center, halfwidth)`, for the
+[Rotation constraint](@ref "Constrain rotations")). Each axis takes `(center, halfwidth)`, for the
 longest axis of the molecule, or `(center, halfwidth, from_atoms, to_atoms)`,
 for the vector between the centers of two sets of atoms:
 

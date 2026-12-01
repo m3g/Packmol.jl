@@ -17,10 +17,10 @@
 | `tolerance_precision <value>` | The largest overlap of two atoms of a packed system (Å), `r_i + r_j - d` for atoms of radii `r_i` and `r_j` at a distance `d`. Default: 5% of twice the smallest radius of the atoms, that is, 5% of the tolerance with the default radii (`0.1` for the default tolerance, `2.0`). |
 | `constraint_precision <value>` | The largest penalty of an atom for its constraints, in a packed system (default `0.01`). |
 | `max_random_init <int>` | Best-of-`N` random placements tried per molecule during initialization. |
-| `adjust_constraints_on_init yes\|no` | Whether to run constraint-only pre-optimization before packing. |
-| `avoid_overlap yes\|no` | Whether the initial placement avoids overlaps with the fixed molecules (default `yes`). The molecules moved during the packing always avoid them. |
-| `screen_log yes\|no` | Whether the report of the run, with its progress bars and warnings, is printed (default `yes`). With `no` the run is silent, except for errors (in Julia, `packmol(...; screen_log = false)`). |
-| `connect yes\|no` | Whether to write the connectivity of the structure files (their `CONECT` records) to the output, for every molecule (default `yes`). `ignore_conect` (no value) is the same as `connect no`. |
+| `adjust_constraints_on_init [yes\|no]` | Whether to run constraint-only pre-optimization before packing. |
+| `avoid_overlap [yes\|no]` | Whether the initial placement avoids overlaps with the fixed molecules (default `yes`). The molecules moved during the packing always avoid them. |
+| `screen_log [yes\|no]` | Whether the report of the run, with its progress bars and warnings, is printed (default `yes`). With `no` the run is silent, except for errors (in Julia, `packmol(...; screen_log = false)`). |
+| `connect [yes\|no]` | Whether to write the connectivity of the structure files (their `CONECT` records) to the output, for every molecule (default `yes`). `ignore_conect` (no value) is the same as `connect no`. |
 | `add_amber_ter` | Flag: add a `TER` record after every molecule (AMBER convention). |
 | `amber_ter_preserve` | Flag: preserve the `TER` records of the structure files, in every copy of the molecule. |
 | `add_box_sides` | Flag: add a `CRYST1` record with the box dimensions. Added automatically (without needing this flag) whenever `pbc`/`unitcell` is set — with the real triclinic angles in that case, rather than the extrema-derived, always-orthorhombic box this flag alone falls back to. |
@@ -33,6 +33,8 @@
 | `restart_from <file>` | Skip initial placement for every free molecule and read their positions from `<file>` instead — see [Restarting a run](@ref) below. Also valid inside a `structure ... end structure` block, to restart only that structure type. |
 | `voxel_place [max_tries_mult]` | Place the free molecules first with the voxel placement of [Bentopy](https://github.com/marrink-lab/bentopy) (a direct port of its algorithm, see [Placement on a grid (Bentopy)](@ref)), then pack from that placement. The molecules that do not fit are left out of the system, with a warning (a significant warning if more than 10% of a structure type). `max_tries_mult`: the unsuccessful tries of each structure type, times its number of molecules (default 1000, as in Bentopy). For crowded systems of many large molecules. |
 | `use_compression [<fraction> [<step>]]` | Pack at `fraction` of the density (between 0 and 1, default `0.5`: half the density), then compress (see [Packing by compression](@ref)): the constraints and the periodic cell are expanded by `fraction^(-1/3)` about the center of the cell (the origin, without periodic boundary conditions), the system is packed there, and then compressed back to the geometry of the input in steps, each packed from the previous one. The step (the fraction of the linear dimensions, default `0.05`) is halved when a step does not converge (after a relaxation of the failed step at a lower density), and grows back after two that do. For systems too dense to pack from a random placement: long chains, polymers, crowded large molecules. Fixed molecules are scaled with the geometry (their coordinates and the radii of their atoms), and all periodic cells are supported; not with `restart_from` or `voxel_place`, and the constraints must be boxes, cubes, spheres, cylinders, ellipsoids or planes. |
+
+The `yes`/`no` keywords mean `yes` without a value (`avoid_overlap` is `avoid_overlap yes`).
 
 See [Periodic boundary conditions](../periodic_boundary_conditions/index.md) for the
 full `pbc`/`unitcell` syntax (including the dodecahedral/octahedral shapes)

@@ -6,7 +6,7 @@ Liquid crystals are made of elongated molecules, which keep a common orientation
 packed in two arrangements: a nematic phase, with the molecules aligned along `z`, and a
 cholesteric (twisted) phase, with the director turning in the xy plane from one layer to
 the next, along a helix. The orientations are
-set by the [rotation constraint](@ref "Rotation constraint"), `constrain_rotation`, which
+set by the [rotation constraint](@ref "Constrain rotations"), `constrain_rotation`, which
 keeps the angle between an axis and a vector of the molecule within a range.
 
 ```@setup nematic_view
