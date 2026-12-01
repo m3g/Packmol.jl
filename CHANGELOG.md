@@ -15,7 +15,7 @@ Version 100.2.1-DEV
 - ![FEATURE][badge-feature] `fix_orientation [beta gamma theta]` (Julia: `structure_type(...; fix_orientation)`):
   the molecules of a structure keep the orientation of their file, or the given one; only
   their center of mass positions are varied.
-- ![ENHANCEMENT][badge-enhancement] The `yes`/`no` keywords (`avoid_overlap`, `connect`,
+- ![FEATURE][badge-feature] The `yes`/`no` keywords (`avoid_overlap`, `connect`,
   `adjust_constraints_on_init`, `screen_log`) mean `yes` without a value.
 
 Version 100.2.0
