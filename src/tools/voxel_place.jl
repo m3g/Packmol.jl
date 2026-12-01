@@ -210,7 +210,7 @@ end
 # its voxels at it: the angles, the rotation, the voxels (offsets and linear offsets), the
 # dimensions of their box, and the corner of the box relative to the center.
 function _voxel_rotation(st::StructureType{D,T}, r::Vector{T}, space::VoxelSpace{T}, RNG, precision::T) where {D,T}
-    angles = _random_rotation(RNG, T)
+    angles = isnothing(st.fixed_orientation) ? _random_rotation(RNG, T) : st.fixed_orientation
     for _ in 1:1000
         isempty(st.rotation_constraints) && break
         _rotation_penalty(st, eulermat(angles)) <= precision && break

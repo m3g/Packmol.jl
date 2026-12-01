@@ -16,6 +16,7 @@
 #
 function _random_molecule_position(
     packmol_system::PackmolSystem{D,T},
+    st::StructureType{D,T},
     RNG;
     cm_lo::Union{Nothing,SVector{D,T}} = nothing,
     cm_hi::Union{Nothing,SVector{D,T}} = nothing,
@@ -32,7 +33,7 @@ function _random_molecule_position(
         sidemax = T(DEFAULT_SIDEMAX)
         SVector{D,T}(ntuple(_ -> sidemax * (T(2) * rand(RNG, T) - one(T)), D))
     end
-    angles = _random_angles(RNG, SVector{D,T})
+    angles = _molecule_angles(RNG, st)
     return MoleculePosition(cm, angles)
 end
 
@@ -110,7 +111,7 @@ function _randomize_molecule!(
     mol_positions = isnothing(fixed_sys) ? SVector{D,T}[] : Vector{SVector{D,T}}(undef, st.natoms)
     mp = MoleculePosition(zero(SVector{D,T}), zero(SVector{D,T}))
     for _ in 1:max_guess_try
-        mp = _random_molecule_position(packmol_system, RNG; cm_lo, cm_hi)
+        mp = _random_molecule_position(packmol_system, st, RNG; cm_lo, cm_hi)
         overlaps_fixed(mp, st.reference_coordinates, fixed_sys, mol_positions, fixed_lo, fixed_hi, tol) || break
     end
     packmol_system.molecule_positions[imol] = mp
@@ -126,3 +127,8 @@ end
 _random_angles(rng, ::Type{SVector{3,T}}) where {T} =
     SVector{3,T}(T(2π) * rand(rng, T), asin(T(2) * rand(rng, T) - one(T)), T(2π) * rand(rng, T))
 _random_angles(rng, ::Type{SVector{D,T}}) where {D,T} = SVector{D,T}(ntuple(_ -> T(2π) * rand(rng, T), D))
+
+# The angles of a new position of a molecule of `st`: random, or those of its
+# `fix_orientation`
+_molecule_angles(rng, st::StructureType{D,T}) where {D,T} =
+    isnothing(st.fixed_orientation) ? _random_angles(rng, SVector{D,T}) : st.fixed_orientation

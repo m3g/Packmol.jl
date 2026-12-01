@@ -226,6 +226,10 @@ function _check_flexible(st::StructureType{D}) where {D}
         constrain_rotation is not supported for flexible molecules ($name).
 
     """))
+    isnothing(st.fixed_orientation) || throw(ArgumentError("""\n
+        fix_orientation is not supported for flexible molecules ($name).
+
+    """))
     return nothing
 end
 

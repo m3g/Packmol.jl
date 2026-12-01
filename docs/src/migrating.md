@@ -43,7 +43,9 @@ longer supported, and what is new. The legacy program is still available (see
   of the molecule within a range: the longest axis of the molecule, or the vector between
   the centers of two sets of atoms. In the legacy Packmol, it bounded the Euler angles of
   the molecule, whose meaning is hard to predict. Input files that use it must be
-  revised. See [Rotation constraint](@ref).
+  revised. See [Rotation constraint](@ref). To keep the orientation of the structure file
+  (`constrain_rotation x 0. 0.`, and the same for `y` and `z`, in the legacy Packmol), use
+  `fix_orientation` (see [Fixed orientation](@ref)).
 - **`centerofmass`** (of fixed molecules) uses the masses of the atoms. The legacy Packmol
   used unit masses, that is, the geometric center (the same as `center`).
 - **Convergence.** The packing has converged when no two atoms of different molecules

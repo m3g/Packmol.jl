@@ -93,3 +93,49 @@ end
 @testitem "gradient chain rule 2D" begin
 
 end
+
+@testitem "fix_orientation: a bilayer of lipids of fixed orientation" begin
+    using LinearAlgebra: norm
+    using StaticArrays: SVector
+    using Statistics: mean
+    import PDBToolsBase
+    # POPC, with the axis from the chain ends to the head (atom 1) along +z in its file
+    popc = joinpath(Packmol.RecipesDirectory, "lipids", "popc.pdb")
+    ref = [SVector{3,Float64}(PDBToolsBase.position(at)) for at in PDBToolsBase.read_pdb(popc)]
+    ref .-= Ref(mean(ref))
+    natoms = length(ref)
+    nlipids = 16
+    # The upper leaflet as in the file (heads up), the lower one turned by π about x (heads down)
+    upper = structure_type(popc; number=nlipids,
+        constraints=[InsideBox([0.0, 0.0, 0.0], [40.0, 40.0, 34.0])], fix_orientation=true)
+    lower = structure_type(popc; number=nlipids,
+        constraints=[InsideBox([0.0, 0.0, -34.0], [40.0, 40.0, 0.0])], fix_orientation=(π, 0.0, 0.0))
+    sys = PackmolSystem([upper, lower]; tolerance=2.0, output=tempname() * ".pdb")
+    redirect_stdio(stdout=devnull, stderr=devnull) do
+        packmol(sys)
+    end
+    @test sys.status == :packing_ready
+    x = [SVector{3,Float64}(PDBToolsBase.position(at)) for at in get_atoms(sys)]
+    R = Packmol.eulermat(π, 0.0, 0.0)
+    for imol in 1:2nlipids
+        xmol = x[(imol-1)*natoms+1:imol*natoms]
+        xmol .-= Ref(mean(xmol))
+        # every molecule in the orientation of its leaflet (to the precision of the
+        # coordinates of the atoms, Float32)
+        expected = imol <= nlipids ? ref : [R * r for r in ref]
+        @test maximum(norm.(xmol .- expected)) < 1e-4
+        # heads up in the upper leaflet, down in the lower one
+        @test (xmol[1][3] > 0) == (imol <= nlipids)
+    end
+    # The angles are not changed by the packing
+    @test all(mp.angles == SVector(0.0, 0.0, 0.0) for mp in sys.molecule_positions[1:nlipids])
+    @test all(mp.angles == SVector(π, 0.0, 0.0) for mp in sys.molecule_positions[nlipids+1:end])
+    # Julia API errors
+    @test_throws ArgumentError structure_type(popc; number=1, fix_orientation=(0.0, 1.0))
+    @test_throws ArgumentError structure_type(popc; number=1, fix_orientation=true,
+        fixed=([0.0, 0.0, 0.0], [0.0, 0.0, 0.0]))
+    @test_throws ArgumentError structure_type(popc; number=1, fix_orientation=true,
+        constrain_rotation=Dict(:z => (0.0, 10.0)))
+    flexible = flexible_structure_type(popc; number=1, rotatable=[(4, 5)], fix_orientation=true)
+    @test_throws ArgumentError PackmolSystem([flexible]; tolerance=2.0, output=tempname() * ".pdb")
+end

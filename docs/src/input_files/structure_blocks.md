@@ -15,6 +15,7 @@ structure <pdb file>
       [atoms <i> ...
        to <j> ...
      end constrain_rotation]]
+    [fix_orientation [beta gamma theta]]
     [restart_from <file>]
     <constraint lines...>
     [atoms <indices...>
@@ -36,6 +37,7 @@ end structure
 | `changechains` | Alternate between two auto-assigned chain identifiers every other molecule, instead of one chain for the whole type. Not compatible with `chain`. |
 | `segid <id>` | Segment identifier (at most 4 characters) for every atom of this type, in columns 73-76 of the output PDB file. Without `segid`, the segment identifiers of the structure's own PDB file are kept (blank if it has none). |
 | `constrain_rotation <axis> <center_deg> <halfwidth_deg>` | Keep the angle between `<axis>` (`x`, `y` or `z`) and a vector of the molecule within `<center_deg> ± <halfwidth_deg>` degrees: the longest axis of the molecule, or, followed by `atoms <i> ...`, `to <j> ...` and `end constrain_rotation` lines, the vector between the centers of two sets of atoms. See [Rotation constraint](@ref). |
+| `fix_orientation [beta gamma theta]` | All the molecules keep the orientation of the structure file, or that given by the Euler angles (radians, as those of `fixed`): only their positions are packed. See [Fixed orientation](@ref). |
 | `restart_from <file>` | Restart only this structure type's molecules — see [Restarting a run](@ref). |
 | `atoms <indices> ... end` | Restrict the enclosed lines (`radius`, constraints) to the listed 1-based atom indices instead of the whole molecule. |
 

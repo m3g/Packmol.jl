@@ -28,7 +28,7 @@ function chain_rule!(fg, packmol_system::PackmolSystem{D,T}) where {D,T}
                     structure_type.reference_coordinates,
                     @view(fg.gxcar[ifmol:ilmol]),
                 )
-                fg.g[imol] = gmol
+                fg.g[imol] = _orientation_gradient(gmol, structure_type)
             end
         end
         imol_offset += nmols_st
@@ -65,11 +65,19 @@ function chain_rule_for_mols!(
                 structure_type.reference_coordinates,
                 @view(fg.gxcar[ifmol:ilmol]),
             )
-            fg.g[imol] = gmol
+            fg.g[imol] = _orientation_gradient(gmol, structure_type)
         end
     end
     return packmol_system
 end
+
+#
+# The gradient of a molecule of `st` with the derivatives relative to its angles set to
+# zero if its orientation is fixed (`fix_orientation`): the optimizer (a projected
+# gradient method) then never changes them, as if they were not variables.
+#
+_orientation_gradient(gmol::MoleculePosition{D,T}, st::StructureType{D,T}) where {D,T} =
+    isnothing(st.fixed_orientation) ? gmol : MoleculePosition{D,T}(gmol.cm, zero(SVector{D,T}))
 
 #=
 

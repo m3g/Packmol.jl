@@ -183,7 +183,7 @@ function _place_molecules!(
                         else
                             cm = _random_cm_in_cell(task_rng, cm_lo, cm_extent, has_pbc, uc, center, wigner_seitz)
                         end
-                        angles = _random_angles(task_rng, SVector{D,T})
+                        angles = _molecule_angles(task_rng, st)
                         mp = MoleculePosition(cm, angles)
 
                         # Never accept an overlapping trial, regardless of how

@@ -15,3 +15,7 @@ lipid = structure_type(
     constraints = [InsideBox([0.,0.,0.],[80.,80.,40.])],
 )
 ```
+
+`fix_orientation = true` keeps the molecules in the orientation of the structure file,
+and `fix_orientation = (beta, gamma, theta)` turns them by these Euler angles (radians):
+see [Fixed orientation](@ref).

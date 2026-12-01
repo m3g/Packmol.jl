@@ -12,6 +12,9 @@ Packmol.jl Changelog
 
 Version 100.2.1-DEV
 ---------------
+- ![FEATURE][badge-feature] `fix_orientation [beta gamma theta]` (Julia: `structure_type(...; fix_orientation)`):
+  the molecules of a structure keep the orientation of their file, or the given one; only
+  their positions are packed.
 
 Version 100.2.0
 ---------------

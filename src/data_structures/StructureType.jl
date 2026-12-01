@@ -42,6 +42,10 @@ Structure that contains the input data for a structure block in the input file.
     # `constrain_rotation`: bounds on the angle between an axis and a vector of the
     # molecule (see constraints/rotations.jl)
     rotation_constraints::Vector{RotationConstraint{D,T}} = RotationConstraint{D,T}[]
+    # `fix_orientation`: the Euler angles of all the molecules of this type (relative to the
+    # orientation of the structure file, as those of `fixed`), which are not variables of
+    # the packing; `nothing` if the molecules rotate freely
+    fixed_orientation::Union{Nothing,SVector{D,T}} = nothing
     # Per-structure-type restart (Fortran's `restart_from` given inside a
     # `structure ... end structure` block): `nothing` means unset. See
     # `PackmolSystem.restart_from` for the whole-system version, and its
@@ -71,7 +75,7 @@ function _show(s::StructureType{D,T}) where {D,T}
             filename: $(basename(s.filename))
             natoms: $(s.natoms)
             number_of_molecules: $(s.number_of_molecules)
-            fixed: $(s.fixed.fixed)
+            fixed: $(s.fixed.fixed)$(isnothing(s.fixed_orientation) ? "" : "\n    fixed orientation: $(Tuple(s.fixed_orientation))")
             number of constraints: $(length(s.constraints))$(s.conformation[2] > 1 ? "\n    conformation: $(s.conformation[1]) of $(s.conformation[2])" : "")
         """
     )
@@ -88,7 +92,8 @@ function _summary(sts::AbstractVector{<:StructureType})
     return string(
         "\"", basename(s.filename), "\"", n > 1 ? " - $n conformations" : "",
         " - n_atoms = ", s.natoms, " - n_mols = ", sum(st.number_of_molecules for st in sts),
-        s.fixed.fixed ? " - fixed" : "", " - n_constraints = ", length(s.constraints),
+        s.fixed.fixed ? " - fixed" : "", isnothing(s.fixed_orientation) ? "" : " - fixed orientation",
+        " - n_constraints = ", length(s.constraints),
     )
 end
 
@@ -151,9 +156,35 @@ end
 # The position of an atom, as an `SVector{D,T}`
 _atom_position(atom::Atom, ::Val{D}, ::Type{T}) where {D,T} = SVector{D,T}(ntuple(i -> (atom.x, atom.y, atom.z)[i], D))
 
+# The `fix_orientation` of `structure_type`: `false` (the molecules rotate), `true` (the
+# orientation of the structure file: zero angles), or the Euler angles (radians)
+_fixed_orientation(fix::Bool, ::Val{D}, ::Type{T}) where {D,T} = fix ? zero(SVector{D,T}) : nothing
+function _fixed_orientation(angles::Union{Tuple,AbstractVector}, ::Val{D}, ::Type{T}) where {D,T}
+    length(angles) == D || throw(ArgumentError("""\n
+        fix_orientation: give $D angles (radians), or `true` for the orientation of the structure file.
+
+    """))
+    return SVector{D,T}(ntuple(i -> T(angles[i]), D))
+end
+
+# The options that `fix_orientation` excludes
+function _check_fixed_orientation(fixed_orientation, fixed::FixedMoleculeData, rotation_constraints, filename)
+    isnothing(fixed_orientation) && return nothing
+    fixed.fixed && throw(ArgumentError("""\n
+        Structure $(basename(filename)): fix_orientation and fixed are not compatible (a fixed
+        molecule has the orientation given by `fixed`).
+
+    """))
+    isempty(rotation_constraints) || throw(ArgumentError("""\n
+        Structure $(basename(filename)): fix_orientation and constrain_rotation are not compatible.
+
+    """))
+    return nothing
+end
+
 """
     structure_type(filename; number, constraints=Constraint[], tolerance=2.0, radius=nothing,
-                    fixed=nothing, center=:none, residue_numbering=-1, D=3, T=Float64)
+                    fixed=nothing, center=:none, fix_orientation=false, residue_numbering=-1, D=3, T=Float64)
 
 Build a `StructureType` for `number` copies of the molecule read from the PDB file
 `filename`, without going through an input file. Every constraint in `constraints`
@@ -181,6 +212,11 @@ that position/orientation instead of packing it; `center` (`:none`, `:geometric`
 `:mass`) then controls how the molecule is centered before that transformation is
 applied — equivalent to the input file's `fixed`/`center`/`centerofmass` keywords.
 
+`fix_orientation = true` keeps all the molecules in the orientation of the structure file
+(only their positions are packed), and `fix_orientation = (a, b, c)` turns them all by the
+Euler angles `a`, `b` and `c` (radians, as the angles of `fixed`) — the `fix_orientation`
+keyword of the input file.
+
 # Example
 
 ```julia-repl
@@ -206,6 +242,7 @@ function structure_type(filename::Union{String,AbstractVector{String}};
     # the longest axis of the molecule within 0° ± 10°, and `Dict(:z => (0, 10, [1, 2], [30]))`
     # the angle between the z axis and the vector from the center of atoms 1 and 2 to atom 30
     constrain_rotation = Dict{Symbol,Tuple{Float64,Float64}}(),
+    fix_orientation::Union{Bool,Tuple,AbstractVector{<:Real}} = false,
     restart_from::Union{Nothing,String,AbstractVector{<:Atom}} = nothing,
     connect::Bool = true,
     filetype::String = "pdb",
@@ -258,9 +295,12 @@ function structure_type(filename::Union{String,AbstractVector{String}};
         push!(rotation_constraints, RotationConstraint{D,T}(axis, spec[1], spec[2]; from, to))
     end
     _check_rotation_constraints(rotation_constraints, fixed_data, natoms)
+    fixed_orientation = _fixed_orientation(fix_orientation, Val(D), T)
+    _check_fixed_orientation(fixed_orientation, fixed_data, rotation_constraints, filename)
 
     st = StructureType{D,T}(;
-        filename, natoms, atoms, number_of_molecules=number, rotation_constraints, restart_from=_restart_source(restart_from),
+        filename, natoms, atoms, number_of_molecules=number, rotation_constraints, fixed_orientation,
+        restart_from=_restart_source(restart_from),
         fixed=fixed_data, reference_coordinates, radii,
         residue_numbering, chain, changechains, segid=_check_segid(segid), connectivity, constraints, atom_constraints,
         radscale=isnothing(radscale) ? nothing : T(radscale),
@@ -378,7 +418,7 @@ function _conformation_types(
             reference_coordinates=[_atom_position(at, Val(D), T) for at in atoms],
             radii=copy(st.radii), residue_numbering=st.residue_numbering, chain=st.chain,
             changechains=st.changechains, segid=st.segid, radscale=st.radscale, rotation_constraints=copy(st.rotation_constraints),
-            restart_from=nothing, connectivity=st.connectivity,
+            fixed_orientation=st.fixed_orientation, restart_from=nothing, connectivity=st.connectivity,
             constraints=copy(st.constraints), atom_constraints=[copy(ac) for ac in st.atom_constraints],
             move_bad_molecules=st.move_bad_molecules, conformation=(i, length(keep)),
         ))

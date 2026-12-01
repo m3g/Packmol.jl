@@ -200,6 +200,39 @@ end
         dmin, sys = minimum_intermolecular_distance(input_file)
         @test dmin >= sys.tolerance - Packmol._tolerance_precision(sys) - pdb_rounding
     end
+    @testset "fix_orientation" begin
+        # A bilayer of lipids of fixed orientation: the upper leaflet as in the file (heads
+        # along +z), the lower one turned by π about x
+        fdir = mktempdir()
+        cp(joinpath(Packmol.RecipesDirectory, "lipids", "popc.pdb"), joinpath(fdir, "popc.pdb"))
+        input_file = joinpath(fdir, "bilayer.inp")
+        write(input_file, """
+            tolerance 2.0
+            output bilayer.pdb
+            structure popc.pdb
+              number 16
+              inside box 0. 0. 0. 40. 40. 34.
+              fix_orientation
+            end structure
+            structure popc.pdb
+              number 16
+              inside box 0. 0. -34. 40. 40. 0.
+              fix_orientation 3.141592653589793 0. 0.
+            end structure
+            """)
+        code, _ = run_packmol("-i", input_file)
+        @test code == 0
+        dmin, sys = minimum_intermolecular_distance(input_file)
+        @test dmin >= sys.tolerance - Packmol._tolerance_precision(sys) - pdb_rounding
+        # the head (atom 1) above the center of each lipid in the upper leaflet, below it in
+        # the lower one
+        x = [SVector{3,Float64}(position(at)) for at in read_pdb(joinpath(fdir, "bilayer.pdb"))]
+        natoms = length(x) ÷ 32
+        for imol in 1:32
+            xmol = x[(imol-1)*natoms+1:imol*natoms]
+            @test (xmol[1][3] > sum(xmol)[3] / natoms) == (imol <= 16)
+        end
+    end
     @testset "input from stdin, and -o" begin
         input_file = joinpath(inputs, "water_box.inp")
         code, _ = run_packmol(; stdin_file=input_file)

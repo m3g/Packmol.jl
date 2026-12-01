@@ -49,6 +49,59 @@ API](../julia_api/index.md), it is the `constrain_rotation` keyword of
     molecule (as given in its file), while here it keeps the longest axis of
     the molecule within 10° of x.
 
+## Fixed orientation
+
+```
+fix_orientation [beta gamma theta]
+```
+
+in a structure block keeps all its molecules in the orientation of the structure file, or,
+with the angles, turns them all by these Euler angles (radians, as those of
+[`fixed`](fixed.md)). Their orientations are not variables of the packing: only their
+positions are packed. It is not compatible with `constrain_rotation`, `fixed` or flexible
+molecules.
+
+The lipids of the file below have their heads along +z. A bilayer with the lipids of the
+upper leaflet as in the file, and those of the lower leaflet turned by π about x:
+
+```
+structure popc.pdb
+    number 20
+    inside box 0. 0. 0. 40. 40. 34.
+    fix_orientation
+end structure
+
+structure popc.pdb
+    number 20
+    inside box 0. 0. -34. 40. 40. 0.
+    fix_orientation 3.14159 0. 0.
+end structure
+```
+
+```@setup fix_orientation
+using Packmol
+cp(joinpath(Packmol.RecipesDirectory, "lipids", "popc.pdb"), "popc.pdb"; force = true)
+```
+
+```@example fix_orientation
+using Packmol, PDBTools
+upper = structure_type("popc.pdb";
+    number = 20,
+    constraints = [InsideBox([0., 0., 0.], [40., 40., 34.])],
+    fix_orientation = true,
+)
+lower = structure_type("popc.pdb";
+    number = 20,
+    constraints = [InsideBox([0., 0., -34.], [40., 40., 0.])],
+    fix_orientation = (π, 0., 0.),
+)
+system = PackmolSystem([upper, lower]; tolerance = 2.0, output = "bilayer.pdb")
+redirect_stdio(stdout = devnull, stderr = devnull) do # hide
+packmol(system)
+end # hide
+visualize(get_atoms(system); rotate = [(:z, 30), (:x, -70)])
+```
+
 ## Example
 
 44 octane molecules (about 0.70 g/mL, the density of liquid octane) in a box, with their longest axis within 10° of the z axis:

@@ -135,6 +135,7 @@ function _read_structure_types(input_file_block::IOBuffer, tolerance, ::Val{D}, 
     changechains = false
     segid = nothing
     radscale = nothing
+    fixed_orientation = nothing
     input_file_block, rotation_constraints = _read_rotation_constraints(input_file_block, Val(D), T)
     restart_from = nothing
     # Read basic structure data first
@@ -169,6 +170,14 @@ function _read_structure_types(input_file_block::IOBuffer, tolerance, ::Val{D}, 
             cm = SVector{D,T}(ntuple(i -> vals[i], D))
             angles = SVector{D,T}(ntuple(i -> vals[D+i], D))
             fixed = FixedMoleculeData(true, MoleculePosition(cm, angles))
+        elseif keyword == "fix_orientation"
+            # `fix_orientation`: the orientation of the structure file; `fix_orientation a b c`:
+            # turned by these Euler angles (radians, as those of `fixed`)
+            (isempty(values) || length(values) == D) || throw(ArgumentError("""\n
+                fix_orientation takes no values (the orientation of the structure file) or $D angles (radians): $(strip(line))
+
+            """))
+            fixed_orientation = SVector{D,T}(ntuple(i -> isempty(values) ? zero(T) : _parse_value(T, "fix_orientation", values[i]), D))
         elseif keyword == "center"
             center = :geometric
         elseif keyword == "centerofmass"
@@ -242,9 +251,10 @@ function _read_structure_types(input_file_block::IOBuffer, tolerance, ::Val{D}, 
         error("'changechains' and 'chain' input parameters are not compatible for a single structure.")
     end
     _check_rotation_constraints(rotation_constraints, fixed, length(atoms))
+    _check_fixed_orientation(fixed_orientation, fixed, rotation_constraints, filename)
     st = StructureType{D,T}(;
         filename, natoms=length(atoms), atoms, number_of_molecules, fixed, reference_coordinates, radii,
-        residue_numbering, chain, changechains, segid, radscale, rotation_constraints, restart_from,
+        residue_numbering, chain, changechains, segid, radscale, rotation_constraints, fixed_orientation, restart_from,
         connectivity=connect ? connectivity : nothing,
         constraints, atom_constraints,
     )

@@ -214,7 +214,7 @@ function _movebad_place_molecule!(
     best_overlap = typemax(T)
     best_overlap_mp = best_mp
     for _ in 1:max_guess_try
-        mp = _random_molecule_position(packmol_system, RNG; cm_lo, cm_hi)
+        mp = _random_molecule_position(packmol_system, st, RNG; cm_lo, cm_hi)
         mp_drawn = mp
         packmol_system.molecule_positions[imol] = mp
         score = if do_fit
