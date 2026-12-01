@@ -143,7 +143,8 @@ end
 # Center each free structure type's reference coordinates at their own
 # centroid (required for the chain rule, and for `compute_atom_positions!`'s
 # `R*ref + cm` to mean what it says), oriented along their principal axes of
-# inertia (see `set_reference_coordinates!`). The coordinates of fixed molecules
+# inertia (see `set_reference_coordinates!`), but those of `fix_orientation`, which keep the
+# orientation of their structure file. The coordinates of fixed molecules
 # are those given (see `_apply_fixed_center!`). Idempotent, so calling it more than
 # once is harmless — but it must run exactly once before any molecule of
 # that type is ever positioned, restart or not: skipping it (e.g. for a
@@ -155,6 +156,11 @@ end
 function _center_reference_coordinates!(packmol_system::PackmolSystem)
     for st in packmol_system.structure_types
         st.fixed.fixed && continue
+        if !isnothing(st.fixed_orientation)
+            # the orientation of the structure file is kept: centered only
+            st.reference_coordinates .-= Ref(mean(st.reference_coordinates))
+            continue
+        end
         set_reference_coordinates!(st.reference_coordinates)
         for rc in st.rotation_constraints
             _set_rotation_constraint!(rc, st.reference_coordinates)
@@ -204,7 +210,7 @@ function initialize_molecules!(packmol_system::PackmolSystem{D,T}, RNG) where {D
                         else
                             cm = SVector{D,T}(ntuple(_ -> sidemax * (T(2) * rand(task_rng, T) - one(T)), D))
                         end
-                        angles = _random_angles(task_rng, SVector{D,T})
+                        angles = _molecule_angles(task_rng, st)
                         packmol_system.molecule_positions[imol_local] = MoleculePosition(cm, angles)
                     end
                 end

@@ -273,3 +273,83 @@ end
     @test_throws ArgumentError read_packmol_input(input("pbc 20. 20. 20.\nperiodic_boundary_style compact"))
     @test_throws ArgumentError read_packmol_input(input("periodic_boundary_style dodecahedral"))
 end
+
+@testitem "read_packmol_input: fix_orientation" setup=[TestFiles] begin
+    using Packmol: read_packmol_input
+    using StaticArrays: SVector
+    lipid = TestFiles.test_file("structure_files/palmitoil.pdb")
+    file = tempname() * ".inp"
+    write(file, """
+        tolerance 2.0
+        output $(tempname()).pdb
+        structure $lipid
+          number 10
+          inside box -20 -20 -20 20 20 20
+          fix_orientation
+        end structure
+        structure $lipid
+          number 10
+          inside box -20 -20 -20 20 20 20
+          fix_orientation 3.14159 0. 1.5
+        end structure
+        structure $lipid
+          number 10
+          inside box -20 -20 -20 20 20 20
+        end structure
+        """)
+    sys = read_packmol_input(file)
+    st1, st2, st3 = sys.structure_types
+    @test st1.fixed_orientation == zeros(3)
+    @test st2.fixed_orientation == SVector(3.14159, 0.0, 1.5)
+    @test isnothing(st3.fixed_orientation)
+    @test occursin("fixed orientation", sprint(show, MIME"text/plain"(), sys))
+    # Errors
+    for (text, msg) in (
+        ("fix_orientation 0. 1.", "3 angles"),
+        ("fix_orientation 0. a 1.", "Could not parse"),
+        ("fixed 0. 0. 0. 0. 0. 0.\n fix_orientation", "fixed"),
+        ("fix_orientation\n constrain_rotation z 0. 15.", "constrain_rotation"),
+    )
+        write(file, "tolerance 2.0\noutput $(tempname()).pdb\nstructure $lipid\n number 1\n $text\nend structure\n")
+        err = try
+            read_packmol_input(file); nothing
+        catch e
+            e
+        end
+        @test err isa ArgumentError && occursin(msg, err.msg)
+    end
+end
+
+@testitem "read_packmol_input: yes/no keywords without a value" setup=[TestFiles] begin
+    using Packmol: read_packmol_input
+    water = TestFiles.test_file("structure_files/water.pdb")
+    file = tempname() * ".inp"
+    input(options, structure_option) = write(file, """
+        tolerance 2.0
+        output $(tempname()).pdb
+        $options
+        structure $water
+          number 10
+          inside cube 0. 0. 0. 20.
+          $structure_option
+        end structure
+        """)
+    keywords = ("avoid_overlap", "connect", "adjust_constraints_on_init", "screen_log")
+    fields(sys) = (sys.avoid_overlap, sys.connect, sys.adjust_constraints_on_init, sys.screen_log)
+    # without a value: yes
+    input(join(keywords, "\n"), "connect")
+    sys = read_packmol_input(file)
+    @test all(fields(sys))
+    # explicit values
+    input(join(("$k no" for k in keywords), "\n"), "connect no")
+    sys = read_packmol_input(file)
+    @test !any(fields(sys))
+    input(join(("$k yes" for k in keywords), "\n"), "connect yes")
+    sys = read_packmol_input(file)
+    @test all(fields(sys))
+    # other values are errors
+    input("avoid_overlap on", "")
+    @test_throws ArgumentError read_packmol_input(file)
+    input("", "connect off")
+    @test_throws ArgumentError read_packmol_input(file)
+end

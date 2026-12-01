@@ -292,10 +292,10 @@ function _active_fg!(g, x, sub::ActiveSubsystem, packmol_system::PackmolSystem{D
                     max_local = max(max_local, p)
                 end
                 f_local += pmol
-                g_mol[k] = partial_derivatives(
+                g_mol[k] = _orientation_gradient(partial_derivatives(
                     zero(MoleculePosition{D,T}), x_mol[k].angles, st.reference_coordinates,
                     @view(fg.gxcar[i0:i0+st.natoms-1]),
-                )
+                ), st)
             end
             f_chunks[ichunk] = f_local
             max_chunks[ichunk] = max_local

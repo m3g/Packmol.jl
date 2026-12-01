@@ -1,4 +1,6 @@
-# Rotation constraint
+# Rotation constraints
+
+## Constrain rotations
 
 ```
 constrain_rotation <x|y|z> <center_deg> <halfwidth_deg>
@@ -84,4 +86,57 @@ visualize(get_atoms(system);
     unitcell = UnitCell([20., 20., 30.]),
     rotate = [(:z, 30), (:x, -70)],
 )
+```
+
+## Fixed orientation
+
+```
+fix_orientation [beta gamma theta]
+```
+
+in a structure block keeps all its molecules in the orientation of the structure file, or,
+with the angles, turns them all by these Euler angles (radians, as those of
+[`fixed`](fixed.md)). Their orientations are not variables of the packing: only their
+positions are packed. It is not compatible with `constrain_rotation`, `fixed` or flexible
+molecules.
+
+The lipids of the file below have their heads along +z. A bilayer with the lipids of the
+upper leaflet as in the file, and those of the lower leaflet turned by π about x:
+
+```
+structure popc.pdb
+    number 20
+    inside box 0. 0. 0. 40. 40. 34.
+    fix_orientation
+end structure
+
+structure popc.pdb
+    number 20
+    inside box 0. 0. -34. 40. 40. 0.
+    fix_orientation 3.14159 0. 0.
+end structure
+```
+
+```@setup fix_orientation
+using Packmol
+cp(joinpath(Packmol.RecipesDirectory, "lipids", "popc.pdb"), "popc.pdb"; force = true)
+```
+
+```@example fix_orientation
+using Packmol, PDBTools
+upper = structure_type("popc.pdb";
+    number = 20,
+    constraints = [InsideBox([0., 0., 0.], [40., 40., 34.])],
+    fix_orientation = true,
+)
+lower = structure_type("popc.pdb";
+    number = 20,
+    constraints = [InsideBox([0., 0., -34.], [40., 40., 0.])],
+    fix_orientation = (π, 0., 0.),
+)
+system = PackmolSystem([upper, lower]; tolerance = 2.0, output = "bilayer.pdb")
+redirect_stdio(stdout = devnull, stderr = devnull) do # hide
+packmol(system)
+end # hide
+visualize(get_atoms(system); rotate = [(:z, 30), (:x, -70)])
 ```

@@ -82,7 +82,9 @@ function RotationScaling(packmol_system::PackmolSystem{3,T}) where {T}
     for st in packmol_system.structure_types
         st.fixed.fixed && continue
         Inp = _inertia_per_atom(st.reference_coordinates)
-        scale = _scales_rotations(st.reference_coordinates, Inp)
+        # not the molecules of fixed orientation, whose angles do not change (and whose
+        # reference coordinates are not aligned to their principal axes)
+        scale = isnothing(st.fixed_orientation) && _scales_rotations(st.reference_coordinates, Inp)
         for _ in 1:st.number_of_molecules
             push!(inertia, Inp)
             push!(scaled, scale)

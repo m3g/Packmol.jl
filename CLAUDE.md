@@ -508,6 +508,13 @@ We have full control over the SPGBox.jl package, if some tuning is required. But
 - [x] Rotation constraints (`constrain_rotation`, `src/constraints/rotations.jl`): a penalty on the
       angle between an axis and a vector of the molecule (between the centers of two atom sets, or the
       longest principal axis). Not Fortran's bounds on Euler angles (by design).
+- [x] Fixed orientation (`fix_orientation [beta gamma theta]`, Julia `structure_type(...; fix_orientation)`;
+      `StructureType.fixed_orientation`): the molecules keep the orientation of their file (reference
+      coordinates only centered) or the given Euler angles, set at every placement (`_molecule_angles`),
+      with the gradient of the angles zeroed (`_orientation_gradient`, chain_rule.jl): the optimizer never
+      changes them. Not with `fixed`, `constrain_rotation` or flexible molecules. It replaces Fortran's
+      `constrain_rotation x 0 0` / `y 0 0` / `z 0 0` idiom (used by mbuild's `fix_orientation`; a PR to
+      mbuild to use the new keyword with Packmol ≥ 100 is planned, not a compatibility rule here).
 - [ ] Gradient checking mode (`chkgrad` - compare analytical vs numerical gradients) - This is not necessary in the code itself, but for testing, and if the user implements new constraints, we will provide the directives on how to test their gradients. 
 - [ ] 2D packing support (data structures support D=2, needs testing and validation)
 
