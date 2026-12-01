@@ -10,6 +10,9 @@ Packmol.jl Changelog
 [badge-fix]: https://img.shields.io/badge/Fix-purple.svg
 [badge-info]: https://img.shields.io/badge/Info-gray.svg
 
+Version 100.3.1-DEV
+---------------
+
 Version 100.3.0
 ---------------
 - ![FEATURE][badge-feature] `fix_orientation [beta gamma theta]` (Julia: `structure_type(...; fix_orientation)`):
