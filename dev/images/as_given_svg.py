@@ -3,11 +3,12 @@
 """
 import math, os
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-# anthracene from the PDB file (flat in xy)
+# the heavy atoms of POPC (src/Recipes/lipids/popc.pdb: centered, head along +z)
 atoms=[]
-for l in open(os.path.join(root, 'src', 'Recipes', 'test', 'data', 'anthracene.pdb')):
-    if l.startswith('HETATM'):
+for l in open(os.path.join(root, 'src', 'Recipes', 'lipids', 'popc.pdb')):
+    if l.startswith('ATOM') and l[76:78].strip() != 'H':
         atoms.append((l[76:78].strip(), float(l[30:38]), float(l[38:46]), float(l[46:54])))
+colors = {'C': ('#4a4a4a', '#222'), 'O': ('#e03131', '#a51111'), 'N': ('#1c7ed6', '#0b4f8a'), 'P': ('#f08c00', '#a65f00')}
 def Rx(t):
     c,s=math.cos(t),math.sin(t); return [[1,0,0],[0,c,-s],[0,s,c]]
 def Ry(t):
@@ -16,13 +17,13 @@ def Rz(t):
     c,s=math.cos(t),math.sin(t); return [[c,-s,0],[s,c,0],[0,0,1]]
 def mul(A,B): return [[sum(A[i][k]*B[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
 def app(A,v): return [sum(A[i][k]*v[k] for k in range(3)) for i in range(3)]
-V = mul(Rx(math.radians(-62)), Rz(math.radians(30)))
-S = 15.0
+V = mul(Rx(math.radians(-75)), Rz(math.radians(30)))
+S = 8.0
 def proj(p, ox, oy):
     q = app(V, p); return (ox + S*q[0], oy - S*q[1], q[2])
 def f(x): return f"{x:.1f}"
 out=[]
-W,H=720,290
+W,H=720,420
 out.append(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{round(1.3*W)}" height="{round(1.3*H)}" font-family="Helvetica, Arial, sans-serif">')
 out.append('<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>'
            '<marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker>'
@@ -41,33 +42,35 @@ def molecule(R, ox, oy):
     for i in range(len(pts)):
         for j in range(i+1,len(pts)):
             d=math.dist(pts[i][1],pts[j][1])
-            if d < (1.6 if pts[i][0]==pts[j][0]=='C' else 1.2):
+            if d < 1.9:
                 a=proj(pts[i][1],ox,oy); b=proj(pts[j][1],ox,oy)
                 items.append(((a[2]+b[2])/2-0.01, 'b', a, b))
     for el,p in pts:
         items.append((proj(p,ox,oy)[2], el, proj(p,ox,oy)))
     for it in sorted(items, key=lambda t: t[0]):
-        if it[1]=='b': line(it[2],it[3],"#555",3)
-        elif it[1]=='C': out.append(f'<circle cx="{f(it[2][0])}" cy="{f(it[2][1])}" r="5.5" fill="#4a4a4a" stroke="#222" stroke-width="1"/>')
-        else: out.append(f'<circle cx="{f(it[2][0])}" cy="{f(it[2][1])}" r="4" fill="#ffffff" stroke="#666" stroke-width="1.2"/>')
-def labaxes(ox, oy, L=7.5):
+        if it[1]=='b': line(it[2],it[3],"#555",2.5)
+        else:
+            fill, stroke = colors[it[1]]
+            r = 3.5 if it[1]=='C' else 4.5
+            out.append(f'<circle cx="{f(it[2][0])}" cy="{f(it[2][1])}" r="{r}" fill="{fill}" stroke="{stroke}" stroke-width="1"/>')
+def labaxes(ox, oy, L=11):
     o=proj((0,0,0),ox,oy)
-    for v,name in (((L,0,0),'x'),((0,L,0),'y'),((0,0,L+1.5),'z')):
+    for v,name in (((L,0,0),'x'),((0,L,0),'y'),((0,0,21),'z')):
         e=proj(v,ox,oy); line(o,e,"#777",1.6,"ahg","5 4")
         dx,dy=e[0]-o[0],e[1]-o[1]; n=math.hypot(dx,dy)
         text(e[0]+12*dx/n, e[1]+12*dy/n+5, name, "#777", 15, style="italic")
 # Panel 1: the structure file
-ox1, oy1 = 185, 205
+ox1, oy1 = 185, 245
 labaxes(ox1, oy1)
-molecule(Rz(0), ox1, oy1)
-o=proj((0,0,0),ox1,oy1); e=proj((0,0,5.8),ox1,oy1)
+o=proj((0,0,0),ox1,oy1); e=proj((0,0,19),ox1,oy1)
 line(o,e,"#d9480f",3,"aho")
+molecule(Rz(0), ox1, oy1)
 text(e[0]+10, e[1]+4, "z of the file", "#d9480f", 14, anchor="start")
 text(ox1, 30, "In the structure file", "#222", 16, weight="bold")
 # Panel 2: packed, constrain_rotation z 0. 15. as_given
-ox2, oy2 = 530, 205
+ox2, oy2 = 520, 245
 half = math.radians(15)
-Hc = 7.0
+Hc = 19.0
 # cone around lab z
 rim=[proj((Hc*math.tan(half)*math.cos(t), Hc*math.tan(half)*math.sin(t), Hc), ox2, oy2) for t in [2*math.pi*k/72 for k in range(73)]]
 o=proj((0,0,0),ox2,oy2)
@@ -79,18 +82,20 @@ line(o,left,"#d9480f",1.3); line(o,right,"#d9480f",1.3)
 labaxes(ox2, oy2)
 # the molecule: turned by 50° about z, and tilted by 11° about a horizontal axis
 R = mul(Rx(math.radians(11)), mul(Ry(math.radians(4)), Rz(math.radians(50))))
-molecule(R, ox2, oy2)
-e=proj(app(R,(0,0,5.8)),ox2,oy2)
+e=proj(app(R,(0,0,19)),ox2,oy2)
 line(o,e,"#d9480f",3,"aho")
+molecule(R, ox2, oy2)
 # rotation about z: an arc around the lab z axis, above the molecule
-zc, rc = 8.2, 1.6
-arc=[proj((rc*math.cos(t), rc*math.sin(t), zc), ox2, oy2) for t in [math.radians(a) for a in range(-60, 241, 5)]]
+zc, rc = 16.0, 3.0
+arc=[proj(app(R,(rc*math.cos(t), rc*math.sin(t), zc)), ox2, oy2) for t in [math.radians(a) for a in range(-60, 241, 5)]]
 out.append('<polyline points="' + ' '.join(f'{f(p[0])},{f(p[1])}' for p in arc) + '" fill="none" stroke="#1c7ed6" stroke-width="2.2" marker-end="url(#ahb)"/>')
-top=proj((0,0,zc),ox2,oy2)
-text(top[0]+36, top[1]+5, "free rotation about z", "#1c7ed6", 14, anchor="start")
+top=proj(app(R,(0,0,zc)),ox2,oy2)
+
 cone_lab=proj((Hc*math.tan(half), 0, Hc), ox2, oy2)
 text(right[0]+8, right[1]+22, "z of the file within", "#d9480f", 14, anchor="start")
 text(right[0]+8, right[1]+40, "0° ± 15° of z", "#d9480f", 14, anchor="start")
+text(right[0]+8, right[1]+72, "free rotation", "#1c7ed6", 14, anchor="start")
+text(right[0]+8, right[1]+90, "about this axis", "#1c7ed6", 14, anchor="start")
 text(ox2-5, 30, "Packed: constrain_rotation z 0. 15. as_given", "#222", 16, weight="bold")
 out.append('</svg>')
 open(os.path.join(root, 'docs', 'src', 'constraints', 'images', 'as_given.svg'), 'w').write('\n'.join(out))

@@ -50,7 +50,9 @@ constrain_rotation z 0. 15. as_given
 ```
 
 keeps the z axis of the molecule, as in its file, within 15° of z: the molecules tilt by
-up to 15° from the orientation of their file, and turn freely about z.
+up to 15° from the orientation of their file, and turn freely about that axis. For the
+lipids of `popc.pdb`, whose heads point to +z in the file, the heads stay up (the longest
+axis, without `as_given`, has no sign).
 
 ![constrain_rotation z 0. 15. as_given](images/as_given.svg)
 
