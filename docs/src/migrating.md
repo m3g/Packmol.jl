@@ -45,7 +45,10 @@ longer supported, and what is new. The legacy program is still available (see
   the molecule, whose meaning is hard to predict. Input files that use it must be
   revised. See [Rotation constraint](@ref "Constrain rotations"). To keep the orientation of the structure file
   (`constrain_rotation x 0. 0.`, and the same for `y` and `z`, in the legacy Packmol), use
-  `fix_orientation` (see [Fixed orientation](@ref)).
+  `fix_orientation` (see [Fixed orientation](@ref)); to keep it but for the rotations about
+  some axes (the same lines for the other axes only), use `free_rotations` (see [Free
+  rotations](@ref)), and to bound the tilt of an axis of the file, `constrain_rotation ...
+  as_given`.
 - **`avoid_overlap`** without a value is `avoid_overlap yes` (the default), as the other
   `yes`/`no` keywords. In the legacy Packmol, any value but `yes`, or none, was `no`.
 - **`centerofmass`** (of fixed molecules) uses the masses of the atoms. The legacy Packmol

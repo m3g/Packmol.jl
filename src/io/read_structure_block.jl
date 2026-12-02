@@ -47,6 +47,9 @@ end
 #       to 25 26
 #     end constrain_rotation
 #
+# or, with `as_given`, constraining the axis of the molecule that is the axis given in the
+# structure file (`constrain_rotation z 0. 15. as_given`).
+#
 # A `constrain_rotation` line starts such a block when it is followed by an `atoms` line
 # and a `to` line (an `atoms` block of per-atom constraints has no `to`). Returns the
 # block without these lines (read by `read_structure_data`), and the constraints.
@@ -69,8 +72,19 @@ function _read_rotation_constraints(input_file_block::IOBuffer, ::Val{D}, ::Type
 
         """))
         skip[i] = true
+        as_given = length(w) >= 5 && w[5] == "as_given"
+        (length(w) == 4 || (as_given && length(w) == 5)) || throw(ArgumentError("""\n
+            constrain_rotation takes an axis, a center and a half-width (degrees), and optionally
+            `as_given`: $(strip(lines[i]))
+
+        """))
         from, to = Int[], Int[]
-        if k + 1 <= length(significant) && words[significant[k]][1] == "atoms" && words[significant[k+1]][1] == "to"
+        as_given && k + 1 <= length(significant) && words[significant[k]][1] == "atoms" && words[significant[k+1]][1] == "to" &&
+            throw(ArgumentError("""\n
+                constrain_rotation: `as_given` does not take sets of atoms: $(strip(lines[i]))
+
+            """))
+        if !as_given && k + 1 <= length(significant) && words[significant[k]][1] == "atoms" && words[significant[k+1]][1] == "to"
             from = [parse(Int, v) for v in @view(words[significant[k]][2:end])]
             to = [parse(Int, v) for v in @view(words[significant[k+1]][2:end])]
             iend = k + 2 <= length(significant) ? significant[k+2] : 0
@@ -83,7 +97,7 @@ function _read_rotation_constraints(input_file_block::IOBuffer, ::Val{D}, ::Type
             k += 3
         end
         axis = w[2] == "x" ? :x : w[2] == "y" ? :y : w[2] == "z" ? :z : :invalid
-        push!(rotation_constraints, RotationConstraint{D,T}(axis, parse(T, w[3]), parse(T, w[4]); from, to))
+        push!(rotation_constraints, RotationConstraint{D,T}(axis, parse(T, w[3]), parse(T, w[4]); from, to, as_given))
     end
     filtered = IOBuffer()
     for i in eachindex(lines)
@@ -136,6 +150,7 @@ function _read_structure_types(input_file_block::IOBuffer, tolerance, ::Val{D}, 
     segid = nothing
     radscale = nothing
     fixed_orientation = nothing
+    free_rotations = String[]
     input_file_block, rotation_constraints = _read_rotation_constraints(input_file_block, Val(D), T)
     restart_from = nothing
     # Read basic structure data first
@@ -178,6 +193,14 @@ function _read_structure_types(input_file_block::IOBuffer, tolerance, ::Val{D}, 
 
             """))
             fixed_orientation = SVector{D,T}(ntuple(i -> isempty(values) ? zero(T) : _parse_value(T, "fix_orientation", values[i]), D))
+        elseif keyword == "free_rotations"
+            # `free_rotations x y z` (any of them): the orientation of the structure file,
+            # but for the rotations about these axes
+            isempty(values) && throw(ArgumentError("""\n
+                free_rotations takes the axes about which the molecules turn (x, y or z): $(strip(line))
+
+            """))
+            append!(free_rotations, String.(values))
         elseif keyword == "center"
             center = :geometric
         elseif keyword == "centerofmass"
@@ -251,11 +274,13 @@ function _read_structure_types(input_file_block::IOBuffer, tolerance, ::Val{D}, 
         error("'changechains' and 'chain' input parameters are not compatible for a single structure.")
     end
     _check_rotation_constraints(rotation_constraints, fixed, length(atoms))
-    _check_fixed_orientation(fixed_orientation, fixed, rotation_constraints, filename)
+    free_mask = _free_rotations(free_rotations, Val(D))
+    _check_fixed_orientation(fixed_orientation, fixed, rotation_constraints, filename; free_rotations=any(free_mask))
+    any(free_mask) && (fixed_orientation = zero(SVector{D,T}))
     st = StructureType{D,T}(;
         filename, natoms=length(atoms), atoms, number_of_molecules, fixed, reference_coordinates, radii,
         residue_numbering, chain, changechains, segid, radscale, rotation_constraints, fixed_orientation, restart_from,
-        connectivity=connect ? connectivity : nothing,
+        free_rotations=free_mask, connectivity=connect ? connectivity : nothing,
         constraints, atom_constraints,
     )
     return _conformation_types(st, conformations, conformation_files)

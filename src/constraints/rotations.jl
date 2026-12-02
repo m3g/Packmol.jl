@@ -15,6 +15,16 @@
 # L is constant for a rigid molecule, so the gradient with respect to v is the one at
 # constant |v| (perpendicular to v).
 #
+# With `as_given`, the vector is the axis of the molecule that is the constrained axis
+# in the structure file (`reference_vector`, of length L, the largest distance of an
+# atom from the center, turned with the reference coordinates when they are aligned to
+# their principal axes, see `_center_reference_coordinates!`). It is not a combination of
+# atom positions (that of a flat molecule along its normal does not exist), so its
+# gradient is applied to the atoms as a rotation: the torque τ = v × ∂p/∂v as the atom
+# gradients gᵢ = a × rᵢ, with a = I⁻¹τ (I the inertia tensor of unit masses about the
+# center), whose torque Σ rᵢ × gᵢ = I a is τ and whose sum is zero. The chain rule then
+# gives the derivatives of the penalty with respect to the angles.
+#
 weight_default[:rotation] = 5.0
 
 mutable struct RotationConstraint{D,T}
@@ -23,16 +33,26 @@ mutable struct RotationConstraint{D,T}
     upper::T
     from::Vector{Int}
     to::Vector{Int}
+    as_given::Bool
     weight::T
     # Set from the reference coordinates by `_set_rotation_constraint!`
     indices::Vector{Int}
     weights::Vector{T}
     reference_vector::SVector{D,T}
+    # `as_given`: the inverse principal moments of inertia (unit masses) of the reference
+    # coordinates, aligned to their principal axes (0 for a zero moment)
+    inverse_moments::SVector{D,T}
 end
+
+Base.copy(rc::RotationConstraint{D,T}) where {D,T} = RotationConstraint{D,T}(
+    rc.axis, rc.lower, rc.upper, copy(rc.from), copy(rc.to), rc.as_given, rc.weight,
+    copy(rc.indices), copy(rc.weights), rc.reference_vector, rc.inverse_moments,
+)
 
 function RotationConstraint{D,T}(
     axis::Symbol, center_deg, halfwidth_deg;
     from::AbstractVector{<:Integer}=Int[], to::AbstractVector{<:Integer}=Int[],
+    as_given::Bool=false,
     weight=weight_default[:rotation],
 ) where {D,T}
     iaxis = axis == :x ? 1 : axis == :y ? 2 : axis == :z ? 3 : 0
@@ -44,13 +64,23 @@ function RotationConstraint{D,T}(
         constrain_rotation: both sets of atoms (`atoms` and `to`) must be given, or none.
 
     """))
+    as_given && !isempty(from) && throw(ArgumentError("""\n
+        constrain_rotation: `as_given` does not take sets of atoms.
+
+    """))
+    as_given && D != 3 && throw(ArgumentError("""\n
+        constrain_rotation: `as_given` is supported in three dimensions only.
+
+    """))
     c = T(center_deg) * T(π) / 180
     hw = abs(T(halfwidth_deg)) * T(π) / 180
+    axis_vector = SVector{D,T}(ntuple(i -> i == iaxis ? one(T) : zero(T), D))
     return RotationConstraint{D,T}(
-        SVector{D,T}(ntuple(i -> i == iaxis ? one(T) : zero(T), D)),
+        axis_vector,
         clamp(c - hw, zero(T), T(π)), clamp(c + hw, zero(T), T(π)),
-        collect(Int, from), collect(Int, to), T(weight),
-        Int[], T[], zero(SVector{D,T}),
+        collect(Int, from), collect(Int, to), as_given, T(weight),
+        # `as_given`: the axis in the structure file, turned with the reference coordinates
+        Int[], T[], as_given ? axis_vector : zero(SVector{D,T}), zero(SVector{D,T}),
     )
 end
 
@@ -60,6 +90,7 @@ end
 #
 function _set_rotation_constraint!(rc::RotationConstraint{D,T}, ref::AbstractVector{SVector{D,T}}) where {D,T}
     natoms = length(ref)
+    rc.as_given && return _set_as_given_constraint!(rc, ref)
     if isempty(rc.from)
         s = sum(r -> r[D]^2, ref)
         s > sqrt(eps(T)) || throw(ArgumentError("""\n
@@ -89,6 +120,21 @@ function _set_rotation_constraint!(rc::RotationConstraint{D,T}, ref::AbstractVec
 
     """))
     rc.reference_vector = v
+    return rc
+end
+
+# `as_given`: the vector (the axis of the file, already turned with the coordinates) of
+# length L, and the inverse principal moments of the reference coordinates
+function _set_as_given_constraint!(rc::RotationConstraint{D,T}, ref::AbstractVector{SVector{D,T}}) where {D,T}
+    L = maximum(norm, ref)
+    L > sqrt(eps(T)) || throw(ArgumentError("""\n
+        constrain_rotation with `as_given` needs a molecule of more than one atom.
+
+    """))
+    rc.reference_vector = L * rc.reference_vector / norm(rc.reference_vector)
+    moments = SVector{D,T}(ntuple(k -> sum(r -> sum(abs2, r) - r[k]^2, ref), D))
+    mmax = maximum(moments)
+    rc.inverse_moments = map(m -> m > sqrt(eps(T)) * mmax ? inv(m) : zero(T), moments)
     return rc
 end
 
@@ -136,9 +182,27 @@ function _rotation_fg!(gxcar::AbstractVector{SVector{D,T}}, st, R::SMatrix{D,D,T
         p += rotation_penalty(rc, v)
         g = rotation_gradient(rc, v)
         g == zero(SVector{D,T}) && continue
+        if rc.as_given
+            _as_given_gradient!(gxcar, st.reference_coordinates, rc.inverse_moments, R, v, g, iat_first)
+            continue
+        end
         for (i, w) in zip(rc.indices, rc.weights)
             gxcar[iat_first+i-1] += w * g
         end
     end
     return p
 end
+
+# The gradient `g` of the penalty with respect to the vector `v` of an `as_given`
+# constraint, applied to the atoms as a rotation (see the top of the file)
+function _as_given_gradient!(gxcar, ref::AbstractVector{SVector{3,T}}, inverse_moments::SVector{3,T},
+    R::SMatrix{3,3,T}, v::SVector{3,T}, g::SVector{3,T}, iat_first::Int) where {T}
+    τ = cross(v, g)
+    a = R * (inverse_moments .* (R' * τ))
+    for i in eachindex(ref)
+        gxcar[iat_first+i-1] += cross(a, R * ref[i])
+    end
+    return gxcar
+end
+_as_given_gradient!(gxcar, ref, inverse_moments, R, v, g, iat_first) =
+    throw(ArgumentError("constrain_rotation: `as_given` is supported in three dimensions only."))

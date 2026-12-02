@@ -151,6 +151,13 @@ end
 _largest_component_sign(v::SVector{D,T}) where {D,T} = v[argmax(abs.(v))] < 0 ? -one(T) : one(T)
 
 function set_reference_coordinates!(x::AbstractVector{<:SVector{D,T}}) where {D,T<:Real}
+    _align_to_principal_axes!(x)
+    return x
+end
+
+# `set_reference_coordinates!`, returning the rotation R of the alignment: the coordinates
+# become R' * (x - mean(x)), and a vector of the molecule v becomes R' * v
+function _align_to_principal_axes!(x::AbstractVector{<:SVector{D,T}}) where {D,T<:Real}
     x .= x .- Ref(mean(x))
     C = zero(SMatrix{D,D,T})
     for xi in x
@@ -166,7 +173,7 @@ function set_reference_coordinates!(x::AbstractVector{<:SVector{D,T}}) where {D,
     for i in eachindex(x)
         x[i] = R' * x[i]
     end
-    return x
+    return R
 end
 
 @testsnippet RigidBody begin

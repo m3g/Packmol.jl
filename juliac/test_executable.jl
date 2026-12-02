@@ -233,6 +233,43 @@ end
             @test (xmol[1][3] > sum(xmol)[3] / natoms) == (imol <= 16)
         end
     end
+    @testset "free_rotations and constrain_rotation as_given" begin
+        # Anthracene over a fixed graphene sheet, flat as in its file: turning about z only
+        # (free_rotations), or with its z axis within 2° of z (as_given)
+        fdir = mktempdir()
+        data = joinpath(Packmol.RecipesDirectory, "test", "data")
+        cp(joinpath(data, "anthracene.pdb"), joinpath(fdir, "anthracene.pdb"))
+        cp(joinpath(data, "graphene.pdb"), joinpath(fdir, "graphene.pdb"))
+        for (option, box, maxtilt) in (
+            ("free_rotations z", "0. 0. 3.3 34. 34. 3.7", 1e-3),
+            ("constrain_rotation z 0. 2. as_given", "0. 0. 2. 34. 34. 5.", 3.0),
+        )
+            input_file = joinpath(fdir, "anthracene.inp")
+            write(input_file, """
+                tolerance 2.0
+                output anthracene_out.pdb
+                structure graphene.pdb
+                  fixed 0. 0. 0. 0. 0. 0.
+                end structure
+                structure anthracene.pdb
+                  number 16
+                  inside box $box
+                  $option
+                end structure
+                """)
+            code, _ = run_packmol("-i", input_file)
+            @test code == 0
+            dmin, sys = minimum_intermolecular_distance(input_file)
+            @test dmin >= sys.tolerance - Packmol._tolerance_precision(sys) - pdb_rounding
+            x = [SVector{3,Float64}(position(at)) for at in read_pdb(joinpath(fdir, "anthracene_out.pdb"))][449:end]
+            for imol in 1:16
+                xmol = x[(imol-1)*24+1:imol*24]
+                a, b = xmol[14] - xmol[1], xmol[7] - xmol[1]
+                n = SVector(a[2] * b[3] - a[3] * b[2], a[3] * b[1] - a[1] * b[3], a[1] * b[2] - a[2] * b[1])
+                @test acosd(min(1.0, abs(n[3]) / sqrt(sum(abs2, n)))) < maxtilt
+            end
+        end
+    end
     @testset "input from stdin, and -o" begin
         input_file = joinpath(inputs, "water_box.inp")
         code, _ = run_packmol(; stdin_file=input_file)

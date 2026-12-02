@@ -10,8 +10,15 @@ Packmol.jl Changelog
 [badge-fix]: https://img.shields.io/badge/Fix-purple.svg
 [badge-info]: https://img.shields.io/badge/Info-gray.svg
 
-Version 100.3.1-DEV
----------------
+Version 100.4.0-DEV
+-------------------
+- ![FEATURE][badge-feature] `free_rotations <x|y|z> ...` (Julia: `structure_type(...; free_rotations)`):
+  the molecules keep the orientation of their file but for their rotations about the given
+  axes (e.g. flat molecules over a surface, turning in its plane).
+- ![FEATURE][badge-feature] `constrain_rotation <axis> <center> <halfwidth> as_given` (Julia:
+  `(center, halfwidth, :as_given)`): constrains the axis of the molecule that is `<axis>` in its file.
+- ![BUGFIX][badge-bugfix] The conformations of a molecule with `constrain_rotation` shared the
+  constraint, set from the last conformation (its vector, for the longest axis).
 
 Version 100.3.0
 ---------------

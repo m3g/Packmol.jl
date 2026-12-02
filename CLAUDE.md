@@ -515,6 +515,18 @@ We have full control over the SPGBox.jl package, if some tuning is required. But
       changes them. Not with `fixed`, `constrain_rotation` or flexible molecules. It replaces Fortran's
       `constrain_rotation x 0 0` / `y 0 0` / `z 0 0` idiom (used by mbuild's `fix_orientation`; a PR to
       mbuild to use the new keyword with Packmol ≥ 100 is planned, not a compatibility rule here).
+- [x] Free rotations (`free_rotations x y z` (any), Julia `structure_type(...; free_rotations = :z)`;
+      `StructureType.free_rotations`, a mask of the Euler angles β, γ, θ): the orientation of the file
+      (`fixed_orientation` zero) but for the free angles, random at placement (uniform), whose gradient
+      is kept. One free axis is an exact rotation about that lab axis (R = Rx(β) Ry(γ) Rz(θ)). Not with
+      `fix_orientation`, `constrain_rotation`, `fixed` or flexible molecules. For mbuild#734 (anthracene
+      over graphene: `free_rotations z`).
+- [x] `constrain_rotation <axis> <c> <hw> as_given`: the axis of the file (turned with the reference
+      coordinates when they are aligned, `_align_to_principal_axes!`), length the largest atom distance
+      from the center; not a combination of atom positions (none for the normal of a flat molecule):
+      its gradient goes to the atoms as a rotation (gᵢ = a × rᵢ, a = I⁻¹τ). It constrains a direction,
+      so the rotations about that axis stay free. Illustration `docs/src/constraints/images/as_given.svg`
+      (by `dev/images/as_given_svg.py`).
 - [ ] Gradient checking mode (`chkgrad` - compare analytical vs numerical gradients) - This is not necessary in the code itself, but for testing, and if the user implements new constraints, we will provide the directives on how to test their gradients. 
 - [ ] 2D packing support (data structures support D=2, needs testing and validation)
 
