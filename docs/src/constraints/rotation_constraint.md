@@ -213,5 +213,9 @@ system = PackmolSystem([graphene, anthracene]; tolerance = 2.0, output = "anthra
 redirect_stdio(stdout = devnull, stderr = devnull) do # hide
 packmol(system)
 end # hide
-visualize(get_atoms(system); rotate = [(:z, 30), (:x, -70)])
+visualize(get_atoms(system),
+    "resname GRA" => (color = "gray",),
+    "resname ANT" => (color = "orange",);
+    rotate = [(:z, 30), (:x, -70)],
+)
 ```
