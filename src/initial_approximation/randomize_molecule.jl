@@ -128,7 +128,11 @@ _random_angles(rng, ::Type{SVector{3,T}}) where {T} =
     SVector{3,T}(T(2π) * rand(rng, T), asin(T(2) * rand(rng, T) - one(T)), T(2π) * rand(rng, T))
 _random_angles(rng, ::Type{SVector{D,T}}) where {D,T} = SVector{D,T}(ntuple(_ -> T(2π) * rand(rng, T), D))
 
-# The angles of a new position of a molecule of `st`: random, or those of its
-# `fix_orientation`
-_molecule_angles(rng, st::StructureType{D,T}) where {D,T} =
-    isnothing(st.fixed_orientation) ? _random_angles(rng, SVector{D,T}) : st.fixed_orientation
+# The angles of a new position of a molecule of `st`: random, those of its
+# `fix_orientation`, or, with `free_rotations`, random (uniform in [0, 2π)) for the free
+# angles and zero for the others
+function _molecule_angles(rng, st::StructureType{D,T}) where {D,T}
+    isnothing(st.fixed_orientation) && return _random_angles(rng, SVector{D,T})
+    any(st.free_rotations) || return st.fixed_orientation
+    return SVector{D,T}(ntuple(i -> st.free_rotations[i] ? T(2π) * rand(rng, T) : st.fixed_orientation[i], D))
+end

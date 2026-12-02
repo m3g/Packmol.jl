@@ -96,3 +96,74 @@ end
     end
     @test g ≈ gnum rtol = 1e-4
 end
+
+@testitem "constrain_rotation: as_given" begin
+    using LinearAlgebra: norm, normalize, cross
+    using StaticArrays: SVector
+    import PDBToolsBase
+    data = joinpath(Packmol.RecipesDirectory, "test", "data")
+    anthracene = joinpath(data, "anthracene.pdb")
+    graphene = joinpath(data, "graphene.pdb")
+    # The gradient with respect to the angles (through the atoms and the chain rule), for a
+    # flat molecule, whose normal (z in its file) is not a combination of its atom positions
+    st = structure_type(anthracene; number=1,
+        constrain_rotation=Dict(:z => (0.0, 5.0, :as_given), :x => (30.0, 5.0, :as_given)))
+    sys = PackmolSystem([st]; tolerance=2.0, output=tempname() * ".pdb")
+    Packmol._center_reference_coordinates!(sys)
+    st = only(sys.structure_types)
+    f(ang) = Packmol._rotation_penalty(st, Packmol.eulermat(ang))
+    function g(ang)
+        gx = zeros(SVector{3,Float64}, st.natoms)
+        Packmol._rotation_fg!(gx, st, Packmol.eulermat(ang), 1)
+        return Packmol.partial_derivatives(zero(Packmol.MoleculePosition{3,Float64}), ang, st.reference_coordinates, gx)
+    end
+    e(k) = SVector{3,Float64}(ntuple(i -> i == k, 3))
+    for ang in (SVector(0.3, -0.5, 1.1), SVector(1.2, 0.4, -2.0))
+        @test f(ang) > 0
+        gm = g(ang)
+        fd = SVector{3}(ntuple(k -> (f(ang + 1e-6 * e(k)) - f(ang - 1e-6 * e(k))) / 2e-6, 3))
+        @test gm.angles ≈ fd rtol = 1e-6
+        @test norm(gm.cm) < 1e-10
+    end
+    # The z axis of the file is kept by rotations about z, not by those about x or y
+    stz = structure_type(anthracene; number=1, constrain_rotation=Dict(:z => (0.0, 5.0, :as_given)))
+    sys = PackmolSystem([stz]; tolerance=2.0, output=tempname() * ".pdb")
+    Packmol._center_reference_coordinates!(sys)
+    stz = only(sys.structure_types)
+    # (the rotation R0 from the reference coordinates, on the principal axes, to the file)
+    file = [SVector{3,Float64}(PDBToolsBase.position(at)) for at in PDBToolsBase.read_pdb(anthracene)]
+    R0 = Packmol._align_to_principal_axes!(file)
+    @test Packmol._rotation_penalty(stz, R0) < 1e-20
+    @test Packmol._rotation_penalty(stz, Packmol.eulermat(0.0, 0.0, 1.3) * R0) < 1e-20
+    @test Packmol._rotation_penalty(stz, Packmol.eulermat(0.3, 0.0, 0.0) * R0) > 0
+    @test Packmol._rotation_penalty(stz, Packmol.eulermat(0.0, 0.3, 0.0) * R0) > 0
+    # Anthracene over graphene, flat (the z axis of its file within 2° of z), turning freely
+    nant = 16
+    gra = structure_type(graphene; number=1, fixed=((0.0, 0.0, 0.0), (0.0, 0.0, 0.0)))
+    ant = structure_type(anthracene; number=nant,
+        constrain_rotation=Dict(:z => (0.0, 2.0, :as_given)),
+        constraints=[InsideBox([0.0, 0.0, 2.0], [34.0, 34.0, 5.0])])
+    sys = PackmolSystem([gra, ant]; tolerance=2.0, output=tempname() * ".pdb")
+    redirect_stdio(stdout=devnull, stderr=devnull) do
+        packmol(sys)
+    end
+    @test sys.status == :packing_ready
+    x = [SVector{3,Float64}(PDBToolsBase.position(a)) for a in get_atoms(sys)[gra.natoms+1:end]]
+    for imol in 1:nant
+        xmol = x[(imol-1)*24+1:imol*24]
+        n = normalize(cross(xmol[14] - xmol[1], xmol[7] - xmol[1]))
+        @test acosd(min(1.0, abs(n[3]))) < 3.0
+    end
+    # Errors
+    @test_throws ArgumentError structure_type(anthracene; number=1,
+        constrain_rotation=Dict(:z => (0.0, 2.0, :given)))
+    @test_throws ArgumentError Packmol.RotationConstraint{3,Float64}(:z, 0.0, 2.0; from=[1], to=[2], as_given=true)
+    @test_throws ArgumentError Packmol.RotationConstraint{2,Float64}(:x, 0.0, 2.0; as_given=true)
+end
+
+@testitem "constrain_rotation: conformations have their own constraints" setup=[TestFiles] begin
+    lipid = TestFiles.test_file("structure_files/palmitoil.pdb")
+    sts = structure_type([lipid, lipid]; number=2, constrain_rotation=Dict(:z => (0.0, 20.0)))
+    @test length(sts) == 2
+    @test sts[1].rotation_constraints[1] !== sts[2].rotation_constraints[1]
+end

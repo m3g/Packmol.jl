@@ -161,8 +161,10 @@ function _center_reference_coordinates!(packmol_system::PackmolSystem)
             st.reference_coordinates .-= Ref(mean(st.reference_coordinates))
             continue
         end
-        set_reference_coordinates!(st.reference_coordinates)
+        R = _align_to_principal_axes!(st.reference_coordinates)
         for rc in st.rotation_constraints
+            # the axis of `as_given`, in the structure file, turns with the coordinates
+            rc.as_given && (rc.reference_vector = R' * rc.reference_vector)
             _set_rotation_constraint!(rc, st.reference_coordinates)
         end
     end

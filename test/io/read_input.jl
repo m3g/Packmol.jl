@@ -303,12 +303,41 @@ end
     @test st2.fixed_orientation == SVector(3.14159, 0.0, 1.5)
     @test isnothing(st3.fixed_orientation)
     @test occursin("fixed orientation", sprint(show, MIME"text/plain"(), sys))
+    # free_rotations, and constrain_rotation as_given
+    write(file, """
+        tolerance 2.0
+        output $(tempname()).pdb
+        structure $lipid
+          number 10
+          inside box -20 -20 -20 20 20 20
+          free_rotations x
+          free_rotations z
+        end structure
+        structure $lipid
+          number 10
+          inside box -20 -20 -20 20 20 20
+          constrain_rotation z 0. 15. as_given
+          constrain_rotation x 90. 15.
+        end structure
+        """)
+    sys = read_packmol_input(file)
+    st1, st2 = sys.structure_types
+    @test st1.free_rotations == SVector(true, false, true)
+    @test st1.fixed_orientation == zeros(3)
+    @test occursin("free rotations: x z", sprint(show, MIME"text/plain"(), sys))
+    @test [rc.as_given for rc in st2.rotation_constraints] == [true, false]
     # Errors
     for (text, msg) in (
         ("fix_orientation 0. 1.", "3 angles"),
         ("fix_orientation 0. a 1.", "Could not parse"),
         ("fixed 0. 0. 0. 0. 0. 0.\n fix_orientation", "fixed"),
         ("fix_orientation\n constrain_rotation z 0. 15.", "constrain_rotation"),
+        ("free_rotations", "axes"),
+        ("free_rotations w", "the axes must be"),
+        ("free_rotations z\n fix_orientation", "not compatible"),
+        ("free_rotations z\n constrain_rotation z 0. 15.", "constrain_rotation"),
+        ("constrain_rotation z 0. 15. given", "as_given"),
+        ("constrain_rotation z 0. 15. as_given\n atoms 1 2\n to 3\n end constrain_rotation", "does not take sets of atoms"),
     )
         write(file, "tolerance 2.0\noutput $(tempname()).pdb\nstructure $lipid\n number 1\n $text\nend structure\n")
         err = try

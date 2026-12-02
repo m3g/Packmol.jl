@@ -15,7 +15,9 @@ structure <pdb file>
       [atoms <i> ...
        to <j> ...
      end constrain_rotation]]
+    [constrain_rotation <x|y|z> <center_deg> <halfwidth_deg> as_given]
     [fix_orientation [beta gamma theta]]
+    [free_rotations <x|y|z> ...]
     [restart_from <file>]
     <constraint lines...>
     [atoms <indices...>
@@ -36,8 +38,9 @@ end structure
 | `chain <c>` | Fix every molecule of this type to chain identifier `<c>` in the output, instead of the default auto-assigned one. |
 | `changechains` | Alternate between two auto-assigned chain identifiers every other molecule, instead of one chain for the whole type. Not compatible with `chain`. |
 | `segid <id>` | Segment identifier (at most 4 characters) for every atom of this type, in columns 73-76 of the output PDB file. Without `segid`, the segment identifiers of the structure's own PDB file are kept (blank if it has none). |
-| `constrain_rotation <axis> <center_deg> <halfwidth_deg>` | Keep the angle between `<axis>` (`x`, `y` or `z`) and a vector of the molecule within `<center_deg> ± <halfwidth_deg>` degrees: the longest axis of the molecule, or, followed by `atoms <i> ...`, `to <j> ...` and `end constrain_rotation` lines, the vector between the centers of two sets of atoms. See [Rotation constraint](@ref "Constrain rotations"). |
+| `constrain_rotation <axis> <center_deg> <halfwidth_deg>` | Keep the angle between `<axis>` (`x`, `y` or `z`) and a vector of the molecule within `<center_deg> ± <halfwidth_deg>` degrees: the longest axis of the molecule, or, followed by `atoms <i> ...`, `to <j> ...` and `end constrain_rotation` lines, the vector between the centers of two sets of atoms; with `as_given`, the axis of the molecule that is `<axis>` in its structure file. See [Rotation constraint](@ref "Constrain rotations"). |
 | `fix_orientation [beta gamma theta]` | All the molecules keep the orientation of the structure file, or that given by the Euler angles (radians, as those of `fixed`): only their positions are packed. See [Fixed orientation](@ref). |
+| `free_rotations <axes>` | All the molecules keep the orientation of the structure file, but for their rotations about the given axes (`x`, `y` and/or `z`) (e.g. `free_rotations z`: flat molecules over a surface, turning in its plane). See [Free rotations](@ref). |
 | `restart_from <file>` | Restart only this structure type's molecules — see [Restarting a run](@ref). |
 | `atoms <indices> ... end` | Restrict the enclosed lines (`radius`, constraints) to the listed 1-based atom indices instead of the whole molecule. |
 
@@ -190,8 +193,8 @@ of the molecule:
   boundary conditions, a polymer is not wrapped across the boundaries of the cell: it is
   whole, placed in the cell by its center (the mean of the centers of its fragments), so
   large polymers cross the faces of the cell.
-- **Not supported**: fixed polymers, `restart_from`, `constrain_rotation` and
-  `voxel_place`.
+- **Not supported**: fixed polymers, `restart_from`, `constrain_rotation`,
+  `fix_orientation`, `free_rotations` and `voxel_place`.
 
 Polymers are a case of flexible molecules, as molecules with [Rotatable bonds](@ref):
 there the fragments are found by cutting the molecule at the bonds given, here they are

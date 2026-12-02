@@ -22,7 +22,7 @@ read from an input file:
 | `surfaces.jl` | Surfaces (or curves) given by points, with or without normals (`PointSurface`, `read_surface`, TS2CG point files), the `within surface`/`not within surface` constraints of the distance to them (`SurfaceDistance`), and the `inside surface`/`outside surface` constraints of the sides of a closed surface with outward normals (`SurfaceSide`): a smooth signed distance (implicit moving least squares) near the points, cell lists of the points, a descent on the points for the nearest one far from them, and the side of each empty cell of the grid, so that positions far from the surface cost a lookup. Not isbits (it holds the points): the union is not stored inline. |
 | `custom.jl` | `CustomConstraint`: the region `f(x) ≤ 0` of a function of the user (Julia only, not in the executable). |
 | `constraint_types.jl` | `AnyConstraint{T}`, the closed union of the constraint types (the element type of the constraint lists), and `_constraint_dispatch`, through which functions are called on its elements (the union is too large for automatic union splitting). |
-| `rotations.jl` | Rotation constraints (`constrain_rotation`): the angle between an axis and a vector of the molecule. |
+| `rotations.jl` | Rotation constraints (`constrain_rotation`): the angle between an axis and a vector of the molecule (two sets of atoms, the longest axis, or, with `as_given`, an axis of the structure file, whose gradient is applied to the atoms as a rotation). |
 
 A new constraint type needs: the type and its penalty and gradient, `parse_constraint`
 methods for its keywords, an entry in the union of `constraint_types.jl`, tests of its

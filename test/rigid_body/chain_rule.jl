@@ -139,3 +139,54 @@ end
     flexible = flexible_structure_type(popc; number=1, rotatable=[(4, 5)], fix_orientation=true)
     @test_throws ArgumentError PackmolSystem([flexible]; tolerance=2.0, output=tempname() * ".pdb")
 end
+
+@testitem "free_rotations: anthracene over a graphene sheet" begin
+    using LinearAlgebra: norm, normalize, cross
+    using StaticArrays: SVector
+    import PDBToolsBase
+    data = joinpath(Packmol.RecipesDirectory, "test", "data")
+    anthracene = joinpath(data, "anthracene.pdb")
+    graphene = joinpath(data, "graphene.pdb")
+    # Anthracene, flat in the xy plane of its file, turning about z only
+    nant = 16
+    gra = structure_type(graphene; number=1, fixed=((0.0, 0.0, 0.0), (0.0, 0.0, 0.0)))
+    ant = structure_type(anthracene; number=nant, free_rotations=:z,
+        constraints=[InsideBox([0.0, 0.0, 3.3], [34.0, 34.0, 3.7])])
+    @test ant.free_rotations == SVector(false, false, true)
+    @test ant.fixed_orientation == zeros(3)
+    @test occursin("free rotations: z", sprint(show, MIME"text/plain"(), ant))
+    sys = PackmolSystem([gra, ant]; tolerance=2.0, output=tempname() * ".pdb")
+    redirect_stdio(stdout=devnull, stderr=devnull) do
+        packmol(sys)
+    end
+    @test sys.status == :packing_ready
+    at = get_atoms(sys)[gra.natoms+1:end]
+    x = [SVector{3,Float64}(PDBToolsBase.position(a)) for a in at]
+    # every molecule flat (its plane normal along z), and the long axes in many directions
+    long_axis = Float64[]
+    for imol in 1:nant
+        xmol = x[(imol-1)*24+1:imol*24]
+        n = normalize(cross(xmol[14] - xmol[1], xmol[7] - xmol[1]))
+        @test abs(n[3]) > 1 - 1e-6
+        v = xmol[3] - xmol[12]
+        push!(long_axis, mod(atand(v[2], v[1]), 180))
+    end
+    @test maximum(long_axis) - minimum(long_axis) > 90
+    # only the angle about z changed
+    free = sys.molecule_positions[end-nant+1:end]
+    @test all(mp.angles[1] == 0 && mp.angles[2] == 0 for mp in free)
+    @test length(unique(mp.angles[3] for mp in free)) == nant
+    # several axes
+    st = structure_type(anthracene; number=1, free_rotations=[:x, :z])
+    @test st.free_rotations == SVector(true, false, true)
+    # Julia API errors
+    @test_throws ArgumentError structure_type(anthracene; number=1, free_rotations=:w)
+    @test_throws ArgumentError structure_type(anthracene; number=1, free_rotations=:z, fix_orientation=true)
+    @test_throws ArgumentError structure_type(anthracene; number=1, free_rotations=:z,
+        fixed=([0.0, 0.0, 0.0], [0.0, 0.0, 0.0]))
+    @test_throws ArgumentError structure_type(anthracene; number=1, free_rotations=:z,
+        constrain_rotation=Dict(:z => (0.0, 10.0)))
+    popc = joinpath(Packmol.RecipesDirectory, "lipids", "popc.pdb")
+    flexible = flexible_structure_type(popc; number=1, rotatable=[(4, 5)], free_rotations=:z)
+    @test_throws ArgumentError PackmolSystem([flexible]; tolerance=2.0, output=tempname() * ".pdb")
+end

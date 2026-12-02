@@ -73,11 +73,13 @@ end
 
 #
 # The gradient of a molecule of `st` with the derivatives relative to its angles set to
-# zero if its orientation is fixed (`fix_orientation`): the optimizer (a projected
-# gradient method) then never changes them, as if they were not variables.
+# zero if its orientation is fixed (`fix_orientation`), or those of the angles not free
+# (`free_rotations`): the optimizer (a projected gradient method) then never changes
+# them, as if they were not variables.
 #
 _orientation_gradient(gmol::MoleculePosition{D,T}, st::StructureType{D,T}) where {D,T} =
-    isnothing(st.fixed_orientation) ? gmol : MoleculePosition{D,T}(gmol.cm, zero(SVector{D,T}))
+    isnothing(st.fixed_orientation) ? gmol :
+    MoleculePosition{D,T}(gmol.cm, SVector{D,T}(ntuple(i -> st.free_rotations[i] ? gmol.angles[i] : zero(T), D)))
 
 #=
 
