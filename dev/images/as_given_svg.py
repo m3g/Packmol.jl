@@ -18,17 +18,17 @@ def Rz(t):
 def mul(A,B): return [[sum(A[i][k]*B[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
 def app(A,v): return [sum(A[i][k]*v[k] for k in range(3)) for i in range(3)]
 V = mul(Rx(math.radians(-75)), Rz(math.radians(30)))
-S = 8.0
+S = 11.0
 def proj(p, ox, oy):
     q = app(V, p); return (ox + S*q[0], oy - S*q[1], q[2])
 def f(x): return f"{x:.1f}"
 out=[]
-W,H=720,420
-out.append(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{round(1.3*W)}" height="{round(1.3*H)}" font-family="Helvetica, Arial, sans-serif">')
-out.append('<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>'
-           '<marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker>'
-           '<marker id="aho" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d9480f"/></marker>'
-           '<marker id="ahb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1c7ed6"/></marker></defs>')
+W,H=720,535
+out.append(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Helvetica, Arial, sans-serif">')
+out.append('<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>'
+           '<marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker>'
+           '<marker id="aho" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d9480f"/></marker>'
+           '<marker id="ahb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1c7ed6"/></marker></defs>')
 out.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#ffffff" stroke="#dddddd"/>')
 def line(a,b,color,width,marker=None,dash=None):
     m = f' marker-end="url(#{marker})"' if marker else ''
@@ -48,27 +48,27 @@ def molecule(R, ox, oy):
     for el,p in pts:
         items.append((proj(p,ox,oy)[2], el, proj(p,ox,oy)))
     for it in sorted(items, key=lambda t: t[0]):
-        if it[1]=='b': line(it[2],it[3],"#555",2.5)
+        if it[1]=='b': line(it[2],it[3],"#555",3)
         else:
             fill, stroke = colors[it[1]]
-            r = 3.5 if it[1]=='C' else 4.5
+            r = 4.5 if it[1]=='C' else 5.5
             out.append(f'<circle cx="{f(it[2][0])}" cy="{f(it[2][1])}" r="{r}" fill="{fill}" stroke="{stroke}" stroke-width="1"/>')
 def labaxes(ox, oy, L=11):
     o=proj((0,0,0),ox,oy)
     for v,name in (((L,0,0),'x'),((0,L,0),'y'),((0,0,21),'z')):
         e=proj(v,ox,oy); line(o,e,"#777",1.6,"ahg","5 4")
         dx,dy=e[0]-o[0],e[1]-o[1]; n=math.hypot(dx,dy)
-        text(e[0]+12*dx/n, e[1]+12*dy/n+5, name, "#777", 15, style="italic")
+        text(e[0]+12*dx/n, e[1]+12*dy/n+5, name, "#777", 17, style="italic")
 # Panel 1: the structure file
-ox1, oy1 = 185, 245
+ox1, oy1 = 170, 320
 labaxes(ox1, oy1)
 o=proj((0,0,0),ox1,oy1); e=proj((0,0,19),ox1,oy1)
 line(o,e,"#d9480f",3,"aho")
 molecule(Rz(0), ox1, oy1)
-text(e[0]+10, e[1]+4, "z of the file", "#d9480f", 14, anchor="start")
-text(ox1, 30, "In the structure file", "#222", 16, weight="bold")
+text(e[0]+10, e[1]+4, "z of the file", "#d9480f", 17, anchor="start")
+text(ox1, 34, "In the structure file", "#222", 18, weight="bold")
 # Panel 2: packed, constrain_rotation z 0. 15. as_given
-ox2, oy2 = 520, 245
+ox2, oy2 = 450, 320
 half = math.radians(15)
 Hc = 19.0
 # cone around lab z
@@ -92,10 +92,10 @@ out.append('<polyline points="' + ' '.join(f'{f(p[0])},{f(p[1])}' for p in arc) 
 top=proj(app(R,(0,0,zc)),ox2,oy2)
 
 cone_lab=proj((Hc*math.tan(half), 0, Hc), ox2, oy2)
-text(right[0]+8, right[1]+22, "z of the file within", "#d9480f", 14, anchor="start")
-text(right[0]+8, right[1]+40, "0° ± 15° of z", "#d9480f", 14, anchor="start")
-text(right[0]+8, right[1]+72, "free rotation", "#1c7ed6", 14, anchor="start")
-text(right[0]+8, right[1]+90, "about this axis", "#1c7ed6", 14, anchor="start")
-text(ox2-5, 30, "Packed: constrain_rotation z 0. 15. as_given", "#222", 16, weight="bold")
+text(right[0]+8, right[1]+22, "z of the file within", "#d9480f", 17, anchor="start")
+text(right[0]+8, right[1]+42, "0° ± 15° of z", "#d9480f", 17, anchor="start")
+text(right[0]+8, right[1]+78, "free rotation", "#1c7ed6", 17, anchor="start")
+text(right[0]+8, right[1]+98, "about this axis", "#1c7ed6", 17, anchor="start")
+text(500, 34, "Packed: constrain_rotation z 0. 15. as_given", "#222", 18, weight="bold")
 out.append('</svg>')
 open(os.path.join(root, 'docs', 'src', 'constraints', 'images', 'as_given.svg'), 'w').write('\n'.join(out))
