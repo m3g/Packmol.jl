@@ -179,17 +179,20 @@ Euler rotation about z, then about y, then about x, each by a free angle). The o
 angles are not variables of the packing. It is not compatible with `fix_orientation`,
 `constrain_rotation`, `fixed` or flexible molecules.
 
-Anthracene molecules, flat in the xy plane of their file, over a fixed graphene sheet, at
-the distance between the layers of graphite (3.4 Å):
+Anthracene molecules, flat in the xy plane of their file, stacked over a fixed graphene
+sheet, in a periodic cell whose sides along x and y are those of the sheet (80 molecules:
+about the density of solid anthracene, 1.25 g/cm³). All of them stay parallel to the sheet,
+turning in its plane:
 
 ```
+pbc 0. 0. 0. 34.43 34.08 20.
+
 structure graphene.pdb
     fixed 0. 0. 0. 0. 0. 0.
 end structure
 
 structure anthracene.pdb
-    number 16
-    inside box 0. 0. 3.3 34. 34. 3.7
+    number 80
     free_rotations z
 end structure
 ```
@@ -207,17 +210,21 @@ graphene = structure_type("graphene.pdb";
     fixed = ([0., 0., 0.], [0., 0., 0.]),
 )
 anthracene = structure_type("anthracene.pdb";
-    number = 16,
-    constraints = [InsideBox([0., 0., 3.3], [34., 34., 3.7])],
+    number = 80,
     free_rotations = :z,
 )
-system = PackmolSystem([graphene, anthracene]; tolerance = 2.0, output = "anthracene.pdb")
+system = PackmolSystem([graphene, anthracene];
+    tolerance = 2.0,
+    pbc = [0., 0., 0., 34.43, 34.08, 20.],
+    output = "anthracene_graphene.pdb",
+)
 redirect_stdio(stdout = devnull, stderr = devnull) do # hide
 packmol(system)
 end # hide
 visualize(get_atoms(system),
     "resname GRA" => (color = "gray",),
     "resname ANT" => (color = "orange",);
+    unitcell = UnitCell([34.43, 34.08, 20.]),
     rotate = [(:z, 30), (:x, -70)],
 )
 ```

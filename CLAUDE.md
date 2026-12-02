@@ -526,7 +526,7 @@ We have full control over the SPGBox.jl package, if some tuning is required. But
       from the center; not a combination of atom positions (none for the normal of a flat molecule):
       its gradient goes to the atoms as a rotation (gᵢ = a × rᵢ, a = I⁻¹τ). It constrains a direction,
       so the rotations about that axis stay free. Illustration `docs/src/constraints/images/as_given.svg`
-      (by `dev/images/as_given_svg.py`).
+      (edited by hand: no script generates it).
 - [ ] Gradient checking mode (`chkgrad` - compare analytical vs numerical gradients) - This is not necessary in the code itself, but for testing, and if the user implements new constraints, we will provide the directives on how to test their gradients. 
 - [ ] 2D packing support (data structures support D=2, needs testing and validation)
 
