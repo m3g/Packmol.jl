@@ -2,9 +2,9 @@
 
 Packmol can be installed in these ways:
 
-- **[pip or uv](@ref pip)** and **[binaries](@ref binaries)**: the `packmol` command, a
-  standalone executable, with no Julia needed. It runs input files, with every feature
-  of them, and is the simplest to integrate in scripts and workflows.
+- **[pip or uv](@ref pip)**, **[conda](@ref conda)** and **[binaries](@ref binaries)**: the
+  `packmol` command, a standalone executable, with no Julia needed. It runs input files,
+  with every feature of them, and is the simplest to integrate in scripts and workflows.
 - **[Julia package](@ref julia_package)**: recommended for building systems with an AI
   agent, and to use all the features of Packmol.jl, some of which are only available
   from Julia code.
@@ -28,9 +28,23 @@ uvx packmol input.inp
 ```
 
 The `packmol` package of PyPI installs the executable compiled from Packmol.jl from
-version 100.0.0 on. Wheels are provided for Linux (x86_64 and aarch64, glibc ≥ 2.28),
-macOS (arm64 and x86_64, macOS ≥ 11) and Windows (x86_64). See
+version 100.0.0 on. Wheels are provided for Linux (x86\_64 and aarch64, glibc ≥ 2.28),
+macOS (arm64 and x86\_64, macOS ≥ 11) and Windows (x86\_64). See
 [Running Packmol](@ref) for its options.
+
+## [conda](@id conda)
+
+The `packmol` command, without Julia, from
+[conda-forge](https://anaconda.org/conda-forge/packmol):
+
+```bash
+conda install -c conda-forge "packmol>=100"     # or: mamba, pixi add packmol
+packmol input.inp
+```
+
+The `packmol` package of conda-forge is the executable compiled from Packmol.jl from version
+100.2.0 on, for Linux (x86\_64 and aarch64), macOS (arm64 and x86\_64) and Windows (x86\_64);
+its older versions (21.2.1 and before) are the legacy Packmol, hence the `>=100` above.
 
 ## [Binaries](@id binaries)
 
@@ -137,4 +151,5 @@ julia -e 'import Pkg; Pkg.Apps.update("Packmol")'
 Packmol.jl reads the input files of the legacy (Fortran) Packmol, and its command line is
 the same. See [Migrating from legacy Packmol](@ref) for the differences. The legacy
 Packmol remains available at [github.com/m3g/packmol](https://github.com/m3g/packmol),
-and from PyPI, with `pip install "packmol<100"` (the versions before 100).
+and from PyPI and conda-forge, with `pip install "packmol<100"` or
+`conda install -c conda-forge "packmol<100"` (the versions before 100).

@@ -25,7 +25,7 @@ are in the [CHANGELOG](CHANGELOG.md). To contribute, see [CONTRIBUTING](CONTRIBU
 ## Quick start
 
 ```bash
-pip install packmol            # or: uv tool install packmol
+pip install packmol            # or: uv tool install packmol, conda install -c conda-forge packmol
 packmol input.inp [-o output.pdb]
 ```
 
