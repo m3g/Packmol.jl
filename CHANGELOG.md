@@ -10,7 +10,7 @@ Packmol.jl Changelog
 [badge-fix]: https://img.shields.io/badge/Fix-purple.svg
 [badge-info]: https://img.shields.io/badge/Info-gray.svg
 
-Version 100.4.0
+Version 100.4.1-DEV
 ---------------
 - ![FEATURE][badge-feature] `free_rotations <x|y|z> ...` (Julia: `structure_type(...; free_rotations)`):
   the molecules keep the orientation of their file but for their rotations about the given
