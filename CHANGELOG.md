@@ -12,6 +12,8 @@ Packmol.jl Changelog
 
 Version 100.4.1-DEV
 ---------------
+- ![INFO][badge-info] Documentation: installation with conda (`conda install -c conda-forge packmol`),
+  in the Installation page, the README and the home page.
 
 Version 100.4.0
 ---------------

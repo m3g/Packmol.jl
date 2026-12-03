@@ -51,8 +51,8 @@ Relative to the legacy (Fortran) Packmol:
   ([`CustomConstraint`](@ref)), and the packed atoms in memory, for analysis with
   [PDBTools.jl](https://github.com/m3g/PDBTools.jl). It is also the best way to build
   systems with an [AI agent](tutorials/ai_agent.md).
-- **A standalone executable** for Linux, macOS and Windows, installed with `pip`/`uvx` or
-  downloaded (see [Installation](installation.md)).
+- **A standalone executable** for Linux, macOS and Windows, installed with `pip`/`uvx`,
+  `conda` or downloaded (see [Installation](installation.md)).
 
 The input files of the legacy Packmol run unchanged, with few exceptions: see
 [Migrating from legacy Packmol](migrating.md).
