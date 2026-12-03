@@ -42,15 +42,15 @@ structure /home/runner/work/Packmol.jl/Packmol.jl/src/Recipes/test/data/poly_h.p
     fixed 0. 0. 0. 0. 0. 0.
 end structure
 
-structure /tmp/jl_WbU1WF8XWX/HOH.pdb
+structure /tmp/jl_xOZuLAPsTq/HOH.pdb
     number 55505
 end structure
 
-structure /tmp/jl_WbU1WF8XWX/SOD.pdb
+structure /tmp/jl_xOZuLAPsTq/SOD.pdb
     number 151
 end structure
 
-structure /tmp/jl_WbU1WF8XWX/CLA.pdb
+structure /tmp/jl_xOZuLAPsTq/CLA.pdb
     number 153
 end structure
 
