@@ -12,6 +12,9 @@ Packmol.jl Changelog
 
 Version 100.4.1-DEV
 ---------------
+
+Version 100.4.0
+---------------
 - ![FEATURE][badge-feature] `free_rotations <x|y|z> ...` (Julia: `structure_type(...; free_rotations)`):
   the molecules keep the orientation of their file but for their rotations about the given
   axes (e.g. flat molecules over a surface, turning in its plane).
