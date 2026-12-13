@@ -12,6 +12,8 @@ Packmol.jl Changelog
 
 Version 100.4.1-DEV
 ---------------
+- ![ENHANCEMENT][badge-enhancement] `juliac/build.jl`: with `PACKMOL_BUNDLE=false`, the executable is linked
+  against the libraries of the Julia that builds it, instead of bundling a copy of them.
 - ![INFO][badge-info] Documentation: installation with conda (`conda install -c conda-forge packmol`),
   in the Installation page, the README and the home page.
 

@@ -13,10 +13,15 @@
 # Linux and macOS; on Windows JuliaC downloads MinGW). See the `juliac --trim`
 # section of CLAUDE.md for what the code must satisfy to compile.
 #
+# With `PACKMOL_BUNDLE=false`, the executable is linked against the libraries of the Julia
+# that builds it, instead of bundling a copy of them, and is left in `<outdir>` (e.g. for
+# package managers that provide Julia).
+#
 using JuliaC: ImageRecipe, LinkRecipe, BundleRecipe, compile_products, link_products, bundle_products
 
 const repo = dirname(@__DIR__)
 const outdir = abspath(isempty(ARGS) ? joinpath(@__DIR__, "build") : ARGS[1])
+const bundled = get(ENV, "PACKMOL_BUNDLE", "true") != "false"
 
 VERSION >= v"1.13" || error("building the executable requires Julia ≥ 1.13 (running $VERSION)")
 
@@ -34,9 +39,9 @@ image = ImageRecipe(
 link = LinkRecipe(
     image_recipe=image,
     outname=joinpath(outdir, "packmol"), # moved to bin/ (".exe" added on Windows)
-    rpath="@bundle",
+    rpath=bundled ? "@bundle" : "@julia",
 )
-bundle = BundleRecipe(link_recipe=link, output_dir=outdir)
+bundle = BundleRecipe(link_recipe=link, output_dir=bundled ? outdir : nothing)
 
 # No precompilation workload, and no Julia-only constraints (see `_executable_build` in
 # src/Packmol.jl)
